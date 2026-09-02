@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordStrike · 单词打击</title>
+<style>
+  :root{
+    --neon:#38f2ff; --neon2:#ff3cac; --gold:#ffd166; --bg:#05070f;
+    --panel:rgba(8,12,28,.82); --line:rgba(56,242,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:#e8f6ff;font-family:"Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+  canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  /* HUD */
+  #hud{position:fixed;top:0;left:0;right:0;padding:14px 22px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;font-variant-numeric:tabular-nums}
+  .stat{display:flex;flex-direction:column;gap:2px}
+  .stat .lbl{font-size:11px;letter-spacing:.25em;color:rgba(232,246,255,.55);text-transform:uppercase}
+  .stat .val{font-size:26px;font-weight:700;color:var(--neon);text-shadow:0 0 12px rgba(56,242,255,.8),0 0 30px rgba(56,242,255,.35)}
+  .stat.right{align-items:flex-end}
+  #lives{display:flex;gap:6px;margin-top:4px}
+  #lives i{width:22px;height:8px;border-radius:4px;background:var(--neon2);box-shadow:0 0 10px var(--neon2);transition:all .3s}
+  #lives i.off{background:rgba(255,255,255,.08);box-shadow:none}
+  #combo{position:fixed;top:78px;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.3em;color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.8);opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+  #combo b{font-size:34px;display:block;text-align:center;letter-spacing:0}
+
+  /* input echo */
+  #typed{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:700;letter-spacing:.12em;color:#fff;text-shadow:0 0 18px var(--neon);pointer-events:none;z-index:5;min-height:40px;font-family:"JetBrains Mono","Consolas",monospace}
+  #typed::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--neon)}
+  @keyframes blink{50%{opacity:0}}
+
+  /* buttons */
+  #tools{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:6}
+  .btn{pointer-events:auto;background:rgba(56,242,255,.08);border:1px solid var(--line);color:var(--neon);padding:8px 18px;border-radius:999px;font-size:13px;letter-spacing:.15em;cursor:pointer;transition:all .2s;backdrop-filter:blur(6px)}
+  .btn:hover{background:rgba(56,242,255,.2);box-shadow:0 0 18px rgba(56,242,255,.4)}
+  .btn.primary{background:linear-gradient(135deg,var(--neon),#7c5cff);color:#04101a;border:none;font-weight:700;padding:14px 40px;font-size:18px;box-shadow:0 0 30px rgba(56,242,255,.5)}
+  .btn.primary:hover{transform:scale(1.04);box-shadow:0 0 50px rgba(56,242,255,.8)}
+
+  /* overlays */
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:radial-gradient(ellipse at center,rgba(5,7,15,.55),rgba(5,7,15,.92));opacity:1;transition:opacity .35s}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px 44px;max-width:640px;width:92vw;text-align:center;box-shadow:0 0 60px rgba(56,242,255,.15),inset 0 0 40px rgba(56,242,255,.04);backdrop-filter:blur(14px);max-height:90vh;overflow:auto}
+  h1.logo{font-size:56px;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,var(--neon),#fff,var(--neon2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(56,242,255,.6));margin-bottom:4px}
+  .sub{color:rgba(232,246,255,.6);letter-spacing:.35em;font-size:12px;margin-bottom:26px}
+  .help{color:rgba(232,246,255,.75);font-size:14px;line-height:1.9;margin:14px 0 22px}
+  kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:1px 7px;font-family:monospace;font-size:12px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  select,input[type=text],textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);color:#e8f6ff;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit}
+  select:focus,textarea:focus{outline:none;box-shadow:0 0 12px rgba(56,242,255,.4)}
+  textarea{width:100%;height:150px;font-family:"Consolas",monospace;font-size:13px;resize:vertical}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;margin:3px;color:rgba(232,246,255,.8)}
+  .chip.on{background:rgba(56,242,255,.2);color:var(--neon);cursor:pointer}
+  .chip.sel{cursor:pointer}
+  .big{font-size:52px;font-weight:900;color:var(--gold);text-shadow:0 0 30px rgba(255,209,102,.6);margin:6px 0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .grid div{background:rgba(255,255,255,.04);border-radius:10px;padding:10px}
+  .grid .lbl{font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)}
+  .grid .val{font-size:22px;font-weight:700;color:var(--neon)}
+  .missed{text-align:left;max-height:180px;overflow:auto;background:rgba(0,0,0,.3);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.8;margin-top:8px}
+  .missed b{color:var(--neon2)}
+  .missed span{color:rgba(232,246,255,.7);margin-left:8px}
+  h2{font-size:20px;letter-spacing:.15em;margin-bottom:12px;color:var(--neon)}
+  .small{font-size:12px;color:rgba(232,246,255,.5);line-height:1.7;margin-top:8px;text-align:left}
+  label.tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:rgba(232,246,255,.8);cursor:pointer;pointer-events:auto}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at bottom,rgba(255,60,172,.55),transparent 65%);transition:opacity .08s}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="flash"></div>
+
+<div id="hud">
+  <div class="stat"><span class="lbl">Score 分数</span><span class="val" id="score">0</span>
+    <div id="lives"></div></div>
+  <div class="stat" style="align-items:center"><span class="lbl">Level 等级</span><span class="val" id="level">1</span>
+    <span class="lbl" id="bankName" style="margin-top:2px;letter-spacing:.1em"></span></div>
+  <div class="stat right"><span class="lbl">Accuracy 准确率</span><span class="val" id="acc">100%</span>
+    <span class="lbl" id="wpm">0 WPM</span></div>
+</div>
+<div id="combo"><b>0</b>COMBO</div>
+<div id="typed"></div>
+<div id="tools">
+  <button class="btn" id="btnPause">⏸ 暂停 (ESC)</button>
+  <button class="btn" id="btnBank">📚 词库</button>
+  <button class="btn" id="btnSound">🔊 音效</button>
+</div>
+
+<!-- start -->
+<div class="overlay" id="startScreen">
+  <div class="card">
+    <h1 class="logo">WORD STRIKE</h1>
+    <div class="sub">TYPE · STRIKE · REMEMBER</div>
+    <p class="help">单词从天而降，敲出它们把它们击碎！<br>
+      输入时会自动锁定匹配的单词，打完整个单词即击中并显示中文释义。<br>
+      单词落到底部会扣一条生命。<kbd>Backspace</kbd> 删除 · <kbd>Esc</kbd> 暂停</p>
+    <div class="row">
+      <select id="bankSelect"></select>
+      <select id="diffSelect">
+        <option value="0">轻松 Easy</option>
+        <option value="1" selected>普通 Normal</option>
+        <option value="2">困难 Hard</option>
+        <option value="3">地狱 Insane</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="showMeaning" checked> 显示中文提示</label>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="btnStart">开 始 游 戏</button>
+    </div>
+    <div class="row"><button class="btn" id="btnBank2">📚 更换 / 导入词库</button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="overlay hidden" id="pauseScreen">
+  <div class="card">
+    <h2>已暂停 PAUSED</h2>
+    <div class="row"><button class="btn primary" id="btnResume">继续</button><button class="btn" id="btnQuit">返回主菜单</button></div>
+  </div>
+</div>
+
+<!-- game over -->
+<div class="overlay hidden" id="overScreen">
+  <div class="card">
+    <h2>GAME OVER</h2>
+    <div class="big" id="finalScore">0</div>
+    <div class="grid">
+      <div><div class="lbl">击中</div><div class="val" id="fHits">0</div></div>
+      <div><div class="lbl">最高连击</div><div class="val" id="fCombo">0</div></div>
+      <div><div class="lbl">准确率</div><div class="val" id="fAcc">0%</div></div>
+    </div>
+    <div id="missedWrap"><div class="lbl" style="text-align:left;font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)">需要复习的单词</div><div class="missed" id="missedList"></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="btnAgain">再来一局</button><button class="btn" id="btnMenu">主菜单</button></div>
+  </div>
+</div>
+
+<!-- bank editor -->
+<div class="overlay hidden" id="bankScreen">
+  <div class="card" style="text-align:left">
+    <h2>📚 词库管理</h2>
+    <div class="small">当前可用词库（点击选择）：</div>
+    <div id="bankChips" style="margin:6px 0 14px"></div>
+    <div class="small">导入自定义词库 —— 支持 <b>.json</b>（<code>[["word","释义"],...]</code> 或 <code>[{"word":"..","meaning":".."}]</code>）与 <b>.txt</b>（每行 <code>单词 释义</code> 或 <code>单词,释义</code>）：</div>
+    <div class="row" style="justify-content:flex-start;margin-top:8px">
+      <input type="file" id="bankFile" accept=".json,.txt,.csv" style="font-size:13px">
+    </div>
+    <div class="small">或直接粘贴：</div>
+    <textarea id="bankText" placeholder="abandon 放弃&#10;ability 能力&#10;absorb,吸收"></textarea>
+    <div class="row" style="justify-content:flex-start">
+      <input type="text" id="bankNewName" placeholder="词库名称，如：我的六级词" style="flex:1">
+      <button class="btn" id="btnBankSave">保存并使用</button>
+    </div>
+    <div class="small">自定义词库保存在浏览器本地。也可以把 <code>words/cet4.js</code> 复制改名，按同样格式填写后在 index.html 里加一行 <code>&lt;script src="words/xxx.js"&gt;</code>。</div>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="btnBankClose">完成</button></div>
+  </div>
+</div>
+
+<script src="words/cet4.js"></script>
+<script>
+/* =====================================================================
+   WordStrike —— 单文件 Canvas 打字背单词游戏
+   结构：
+     Audio   —— WebAudio 合成音效（无需音频文件）
+     Bank    —— 词库加载 / 解析 / 本地保存
+     FX      —— 粒子、冲击波、激光、浮动文字、震屏
+     Game    —— 主循环、单词生成、输入匹配、计分
+     UI      —— DOM 绑定
+   ===================================================================== */
+
+// ---------------------------------------------------------- Audio
+const Audio_ = (() => {
+  let ctx = null, enabled = true, master;
+  function init(){ if(ctx) return; ctx = new (window.AudioContext||window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination); }
+  function tone(freq, dur, type='sine', vol=.3, slide=0, delay=0){
+    if(!enabled||!ctx) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,freq+slide), t+dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.005); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
+  }
+  function noise(dur, vol=.3, delay=0){
+    if(!enabled||!ctx) return;
+    const t = ctx.currentTime+delay, len = ctx.sampleRate*dur, buf = ctx.createBuffer(1,len,ctx.sampleRate), d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(3000,t); f.frequency.exponentialRampToValueAtTime(200,t+dur);
+    const g = ctx.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  return {
+    init, toggle(){ enabled=!enabled; return enabled; }, get enabled(){return enabled},
+    key(){ tone(1200+Math.random()*300,.05,'square',.08,-400); },
+    wrong(){ tone(160,.15,'sawtooth',.2,-60); },
+    hit(combo){ const base = 440*Math.pow(1.06, Math.min(combo,24)); tone(base,.12,'triangle',.25,300); tone(base*1.5,.25,'sine',.18,0,.04); noise(.25,.35); },
+    miss(){ tone(220,.4,'sawtooth',.3,-150); tone(110,.5,'square',.2,-60,.05); noise(.4,.4); },
+    levelUp(){ [523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.25,0,i*.09)); },
+    combo(){ tone(880,.08,'sine',.2,600); tone(1320,.12,'sine',.15,400,.06); },
+    over(){ [392,330,262,196].forEach((f,i)=>tone(f,.45,'sawtooth',.25,-40,i*.28)); },
+    start(){ [262,392,523,784].forEach((f,i)=>tone(f,.2,'triangle',.25,0,i*.08)); }
+  };
+})();
+
+// ---------------------------------------------------------- Bank
+const Bank = (() => {
+  const LS = 'wordstrike_custom_banks';
+  let banks = {}, current = null;
+  function load(){
+    banks = {};
+    for(const k in (window.WORD_BANKS||{})) banks[k] = normalize(window.WORD_BANKS[k]);
+    try{ const c = JSON.parse(localStorage.getItem(LS)||'{}'); for(const k in c) banks[k]=c[k]; }catch(e){}
+    if(!Object.keys(banks).length) banks['内置示例'] = [["hello","你好"],["world","世界"],["canvas","画布"],["strike","打击"]];
+    current = localStorage.getItem('wordstrike_bank');
+    if(!banks[current]) current = Object.keys(banks)[0];
+  }
+  function normalize(arr){
+    const out = [];
+    for(const it of arr||[]){
+      if(Array.isArray(it) && it[0]) out.push([String(it[0]).trim().toLowerCase(), String(it[1]||'').trim()]);
+      else if(it && typeof it==='object'){ const w = it.word||it.w||it.en; if(w) out.push([String(w).trim().toLowerCase(), String(it.meaning||it.m||it.cn||it.zh||'').trim()]); }
+      else if(typeof it==='string') out.push([it.trim().toLowerCase(),'']);
+    }
+    return out.filter(x=>/^[a-z][a-z'\-]*$/.test(x[0]));
+  }
+  function parseText(text){
+    text = text.trim();
+    if(text.startsWith('[')||text.startsWith('{')){
+      try{ let j = JSON.parse(text); if(!Array.isArray(j)) j = j.words||Object.entries(j); return normalize(j); }catch(e){}
+    }
+    return normalize(text.split(/\r?\n/).map(l=>{ l=l.trim(); if(!l||l.startsWith('#')) return null; const m = l.match(/^([A-Za-z'\-]+)[\s,\t，:：|]*(.*)$/); return m?[m[1],m[2]]:null; }).filter(Boolean));
+  }
+  function saveCustom(name, words){
+    let c={}; try{ c = JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){}
+    c[name]=words; localStorage.setItem(LS, JSON.stringify(c)); banks[name]=words; use(name);
+  }
+  function use(name){ if(banks[name]){ current=name; localStorage.setItem('wordstrike_bank',name);} }
+  return { load, parseText, saveCustom, use, get names(){return Object.keys(banks)}, get current(){return current}, get words(){return banks[current]||[]}, get isCustom(){ try{return !!JSON.parse(localStorage.getItem(LS)||'{}')[current]}catch(e){return false} } };
+})();
+
+// ---------------------------------------------------------- Canvas & FX
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){ DPR = Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize',resize); resize();
+
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const FX = {
+  particles:[], rings:[], beams:[], floats:[], shake:0, flash:0,
+  stars: Array.from({length:160},()=>({x:Math.random(),y:Math.random(),z:rnd(.2,1),tw:rnd(0,6.28)})),
+  burst(x,y,color,n=40,power=1){
+    for(let i=0;i<n;i++){ const a=rnd(0,6.283), s=rnd(60,420)*power; this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,life:1,decay:rnd(.8,1.8),size:rnd(1.5,4.5),color,g:380,spark:Math.random()<.3}); }
+  },
+  letters(x,y,word,color){ // 字母碎片
+    const chars = word.split('');
+    chars.forEach((ch,i)=>{ const a=rnd(-2.8,-.3); const s=rnd(120,320); this.particles.push({x:x+(i-chars.length/2)*16,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,decay:rnd(.6,1),size:22,color,g:600,ch,rot:rnd(0,6.28),vr:rnd(-8,8)}); });
+  },
+  ring(x,y,color,max=140){ this.rings.push({x,y,r:6,max,life:1,color}); },
+  beam(x,y,color){ this.beams.push({x,y,life:1,color}); },
+  float(x,y,text,color,size=26){ this.floats.push({x,y,text,color,size,life:1}); },
+  update(dt){
+    for(const p of this.particles){ p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=(1-1.2*dt); p.life-=p.decay*dt; if(p.rot!==undefined) p.rot+=p.vr*dt; }
+    this.particles = this.particles.filter(p=>p.life>0);
+    for(const r of this.rings){ r.r+=(r.max-r.r)*6*dt; r.life-=2.2*dt; } this.rings=this.rings.filter(r=>r.life>0);
+    for(const b of this.beams) b.life-=5*dt; this.beams=this.beams.filter(b=>b.life>0);
+    for(const f of this.floats){ f.y-=45*dt; f.life-=.7*dt; } this.floats=this.floats.filter(f=>f.life>0);
+    this.shake*=Math.pow(.02,dt); this.flash*=Math.pow(.02,dt);
+  },
+  drawBack(t){
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070a1c'); g.addColorStop(.6,'#050814'); g.addColorStop(1,'#0b0416');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // stars
+    for(const s of this.stars){ const y=(s.y*H + t*12*s.z)%H; const a=.25+.55*Math.abs(Math.sin(t*1.5+s.tw)); ctx.fillStyle=`rgba(180,230,255,${a*s.z})`; ctx.fillRect(s.x*W, y, 1.4*s.z+.4, 1.4*s.z+.4); }
+    // perspective grid
+    ctx.save(); ctx.strokeStyle='rgba(56,242,255,.10)'; ctx.lineWidth=1;
+    const hz = H*.62;
+    for(let i=-10;i<=10;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*W*.08, hz); ctx.lineTo(W/2+i*W*.6, H); ctx.stroke(); }
+    for(let k=0;k<12;k++){ const p=((t*.35)+k/12)%1; const y=hz+(H-hz)*p*p; ctx.globalAlpha=p*.9; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+    // ground glow / danger line
+    const dg = ctx.createLinearGradient(0,H-90,0,H); dg.addColorStop(0,'rgba(255,60,172,0)'); dg.addColorStop(1,`rgba(255,60,172,${.35+this.flash*.6})`);
+    ctx.fillStyle=dg; ctx.fillRect(0,H-90,W,90);
+    ctx.strokeStyle=`rgba(255,60,172,${.6+.4*Math.sin(t*4)})`; ctx.lineWidth=2; ctx.shadowColor='#ff3cac'; ctx.shadowBlur=18;
+    ctx.beginPath(); ctx.moveTo(0,H-100); ctx.lineTo(W,H-100); ctx.stroke(); ctx.shadowBlur=0;
+    // turret
+    ctx.save(); ctx.translate(W/2,H-100);
+    ctx.fillStyle='rgba(56,242,255,.9)'; ctx.shadowColor='#38f2ff'; ctx.shadowBlur=25;
+    ctx.beginPath(); ctx.moveTo(-26,0); ctx.lineTo(-12,-22); ctx.lineTo(12,-22); ctx.lineTo(26,0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,-14,5+2*Math.sin(t*6),0,6.28); ctx.fill();
+    ctx.restore();
+  },
+  drawFront(){
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(const b of this.beams){ ctx.strokeStyle=b.color; ctx.lineWidth=2+10*b.life; ctx.shadowColor=b.color; ctx.shadowBlur=30; ctx.globalAlpha=b.life; ctx.beginPath(); ctx.moveTo(W/2,H-114); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.lineWidth=1; ctx.strokeStyle='#fff'; ctx.stroke(); }
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+    for(const r of this.rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=r.life; ctx.lineWidth=3*r.life+1; ctx.shadowColor=r.color; ctx.shadowBlur=20; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,6.283); ctx.stroke(); }
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+    for(const p of this.particles){
+      ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+      if(p.ch){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.font=`700 ${p.size}px Consolas,monospace`; ctx.fillStyle=p.color; ctx.shadowColor=p.color; ctx.shadowBlur=14; ctx.textAlign='center'; ctx.fillText(p.ch,0,8); ctx.restore(); }
+      else { ctx.fillStyle=p.spark?'#fff':p.color; ctx.shadowColor=p.color; ctx.shadowBlur=p.spark?12:6; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,6.283); ctx.fill(); }
+    }
+    ctx.restore();
+    for(const f of this.floats){ ctx.globalAlpha=Math.min(1,f.life*1.5); ctx.font=`700 ${f.size}px "PingFang SC","Microsoft YaHei",sans-serif`; ctx.fillStyle=f.color; ctx.shadowColor=f.color; ctx.shadowBlur=16; ctx.textAlign='center'; ctx.fillText(f.text,f.x,f.y); }
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+  }
+};
+
+// ---------------------------------------------------------- Game
+const COLORS=['#38f2ff','#ff3cac','#ffd166','#7cff6b','#c77dff','#ff8c42'];
+const Game = {
+  state:'menu', words:[], typed:'', target:null, score:0, lives:5, level:1, combo:0, maxCombo:0, hits:0, misses:0, keys:0, badKeys:0,
+  spawnT:0, time:0, showMeaning:true, diff:1, missed:[], usedIdx:[], lastFrame:0, levelHits:0, correctChars:0,
+  diffTable:[{speed:22,interval:3.2,maxOn:4},{speed:32,interval:2.5,maxOn:5},{speed:45,interval:1.9,maxOn:7},{speed:62,interval:1.4,maxOn:9}],
+  start(){
+    Object.assign(this,{words:[],typed:'',target:null,score:0,lives:5,level:1,combo:0,maxCombo:0,hits:0,misses:0,keys:0,badKeys:0,spawnT:1,time:0,missed:[],usedIdx:[],levelHits:0,correctChars:0});
+    this.showMeaning = document.getElementById('showMeaning').checked;
+    this.diff = +document.getElementById('diffSelect').value;
+    this.state='play'; UI.show(null); UI.lives(); UI.hud(); document.getElementById('bankName').textContent=Bank.current;
+    Audio_.init(); Audio_.start(); this.lastFrame=performance.now();
+  },
+  pickWord(){
+    const list = Bank.words; if(!list.length) return null;
+    if(this.usedIdx.length>=list.length) this.usedIdx=[];
+    let i, tries=0; do{ i=Math.floor(Math.random()*list.length); tries++; }while((this.usedIdx.includes(i) || this.words.some(w=>w.text===list[i][0]) || (this.level<3 && list[i][0].length>9 && tries<30)) && tries<60);
+    this.usedIdx.push(i); return list[i];
+  },
+  spawn(){
+    const w = this.pickWord(); if(!w) return;
+    ctx.font='700 28px Consolas,monospace'; const tw = ctx.measureText(w[0]).width;
+    const d = this.diffTable[this.diff];
+    const speed = d.speed*(1+(this.level-1)*.13)*rnd(.85,1.2);
+    let x, ok=false; for(let t=0;t<12&&!ok;t++){ x=rnd(tw/2+30, W-tw/2-30); ok=!this.words.some(o=>Math.abs(o.x-x)<(o.w+tw)/2+30 && o.y<120); }
+    this.words.push({text:w[0],meaning:w[1],x,y:-30,vy:speed,w:tw,color:COLORS[Math.floor(Math.random()*COLORS.length)],hue:rnd(0,360),wob:rnd(0,6.28),born:this.time});
+  },
+  key(ch){
+    if(this.state!=='play') return;
+    this.keys++;
+    let t = this.target;
+    if(!t){ // lock onto the lowest word starting with ch
+      const c = this.words.filter(w=>w.text[0]===ch).sort((a,b)=>b.y-a.y);
+      if(c.length){ t=this.target=c[0]; }
+    }
+    if(t && t.text[this.typed.length]===ch){
+      this.typed+=ch; this.correctChars++; Audio_.key();
+      FX.burst(t.x+(this.typed.length-t.text.length/2)*16-8, t.y, t.color, 4, .35);
+      if(this.typed===t.text) this.hit(t);
+    } else {
+      this.badKeys++; Audio_.wrong(); FX.shake=Math.max(FX.shake,4); this.combo=0; UI.combo();
+      const echo=document.getElementById('typed'); echo.style.color='#ff3cac'; setTimeout(()=>echo.style.color='',120);
+    }
+    UI.typed(); UI.hud();
+  },
+  backspace(){ if(this.typed){ this.typed=this.typed.slice(0,-1); if(!this.typed) this.target=null; UI.typed(); } },
+  hit(w){
+    this.words.splice(this.words.indexOf(w),1);
+    this.combo++; this.maxCombo=Math.max(this.maxCombo,this.combo); this.hits++; this.levelHits++;
+    const mult = 1+Math.floor(this.combo/5)*.5;
+    const pts = Math.round((w.text.length*10 + Math.max(0,60-(this.time-w.born)*6)) * mult);
+    this.score+=pts; this.typed=''; this.target=null;
+    FX.beam(w.x,w.y,w.color); FX.burst(w.x,w.y,w.color,60,1.2); FX.burst(w.x,w.y,'#ffffff',15,.6); FX.ring(w.x,w.y,w.color); FX.letters(w.x,w.y,w.text,w.color);
+    FX.float(w.x,w.y-30,'+'+pts,'#ffd166',24); if(w.meaning) FX.float(w.x,w.y+34,w.meaning,'#ffffff',30);
+    FX.shake=Math.max(FX.shake,6+Math.min(this.combo,20)*.5);
+    Audio_.hit(this.combo); if(this.combo>0&&this.combo%10===0){ Audio_.combo(); FX.ring(W/2,H/2,'#ffd166',Math.max(W,H)); FX.float(W/2,H/2-80,`${this.combo} COMBO!`,'#ffd166',56); }
+    if(this.levelHits>=10){ this.levelHits=0; this.level++; Audio_.levelUp(); FX.float(W/2,H*.4,`LEVEL ${this.level}`,'#38f2ff',60); FX.ring(W/2,H*.4,'#38f2ff',Math.max(W,H)*.6); }
+    UI.combo(); UI.hud(); UI.typed();
+  },
+  miss(w){
+    this.words.splice(this.words.indexOf(w),1);
+    if(this.target===w){ this.target=null; this.typed=''; UI.typed(); }
+    this.lives--; this.misses++; this.combo=0; this.missed.push(w);
+    FX.burst(w.x,H-100,'#ff3cac',50,1); FX.ring(w.x,H-100,'#ff3cac',200); FX.shake=18; FX.flash=1;
+    FX.float(w.x,H-160,`${w.text}  ${w.meaning}`,'#ff3cac',26);
+    document.getElementById('flash').style.opacity=1; setTimeout(()=>document.getElementById('flash').style.opacity=0,120);
+    Audio_.miss(); UI.lives(); UI.combo(); UI.hud();
+    if(this.lives<=0) this.over();
+  },
+  over(){ this.state='over'; Audio_.over(); UI.gameOver(); },
+  update(dt){
+    this.time+=dt;
+    const d=this.diffTable[this.diff];
+    this.spawnT-=dt;
+    if(this.spawnT<=0 && this.words.length<d.maxOn+Math.floor(this.level/2)){ this.spawn(); this.spawnT = d.interval/(1+(this.level-1)*.1)*rnd(.7,1.2); }
+    for(const w of [...this.words]){ w.y+=w.vy*dt; if(w.y>=H-100) this.miss(w); }
+  },
+  draw(){
+    ctx.save();
+    if(FX.shake>.3) ctx.translate(rnd(-FX.shake,FX.shake),rnd(-FX.shake,FX.shake));
+    FX.drawBack(this.time);
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const w of this.words){
+      const isT = w===this.target, danger = (H-100-w.y)<140;
+      const wob = Math.sin(this.time*2+w.wob)*3;
+      const x = w.x+wob;
+      ctx.font='700 28px Consolas,"JetBrains Mono",monospace';
+      const cw = 16.9; // approx char width at 28px monospace (measured below)
+      const total = ctx.measureText(w.text).width, chw = total/w.text.length, x0 = x-total/2;
+      // glow halo
+      if(isT){ ctx.save(); ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(x,w.y,0,x,w.y,total*.8); g.addColorStop(0,w.color+'44'); g.addColorStop(1,'transparent'); ctx.fillStyle=g; ctx.fillRect(x-total,w.y-60,total*2,120); ctx.restore(); }
+      ctx.textAlign='left';
+      for(let i=0;i<w.text.length;i++){
+        const done = isT && i<this.typed.length;
+        ctx.shadowColor = done?'#ffffff':(danger?'#ff3cac':w.color); ctx.shadowBlur = done?22:(isT?18:10);
+        ctx.fillStyle = done?'#ffffff':(danger?'#ffb3dc':w.color);
+        if(done){ ctx.font='900 30px Consolas,"JetBrains Mono",monospace'; } else ctx.font='700 28px Consolas,"JetBrains Mono",monospace';
+        ctx.fillText(w.text[i], x0+i*chw, w.y);
+      }
+      ctx.shadowBlur=0; ctx.textAlign='center';
+      if(this.showMeaning && w.meaning){ ctx.font='13px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle=isT?'rgba(255,255,255,.95)':'rgba(232,246,255,.5)'; ctx.fillText(w.meaning,x,w.y+24); }
+      if(isT){ ctx.strokeStyle=w.color; ctx.lineWidth=1.5; ctx.shadowColor=w.color; ctx.shadowBlur=12; ctx.globalAlpha=.6; ctx.beginPath(); ctx.roundRect?ctx.roundRect(x-total/2-12,w.y-22,total+24,44+(this.showMeaning&&w.meaning?16:0),8):ctx.rect(x-total/2-12,w.y-22,total+24,44); ctx.stroke(); ctx.globalAlpha=1; ctx.shadowBlur=0; }
+    }
+    FX.drawFront();
+    ctx.restore();
+  },
+  loop(now){
+    const dt = Math.min(.05,(now-this.lastFrame)/1000||0); this.lastFrame=now;
+    if(this.state==='play') this.update(dt);
+    if(this.state!=='menu' || true){ FX.update(dt); this.draw(); }
+    requestAnimationFrame(t=>this.loop(t));
+  }
+};
+
+// ---------------------------------------------------------- UI
+const UI = {
+  show(id){ for(const s of ['startScreen','pauseScreen','overScreen','bankScreen']) document.getElementById(s).classList.toggle('hidden', s!==id); },
+  lives(){ document.getElementById('lives').innerHTML = Array.from({length:5},(_,i)=>`<i class="${i<Game.lives?'':'off'}"></i>`).join(''); },
+  hud(){
+    document.getElementById('score').textContent=Game.score; document.getElementById('level').textContent=Game.level;
+    const acc = Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100; document.getElementById('acc').textContent=acc+'%';
+    const wpm = Game.time>3?Math.round(Game.correctChars/5/(Game.time/60)):0; document.getElementById('wpm').textContent=wpm+' WPM';
+  },
+  typed(){ document.getElementById('typed').textContent=Game.typed; },
+  combo(){ const c=document.getElementById('combo'); c.style.opacity=Game.combo>=3?1:0; c.querySelector('b').textContent=Game.combo; c.style.transform=`translateX(-50%) scale(${1+Math.min(Game.combo,30)*.02})`; },
+  gameOver(){
+    document.getElementById('finalScore').textContent=Game.score; document.getElementById('fHits').textContent=Game.hits; document.getElementById('fCombo').textContent=Game.maxCombo;
+    document.getElementById('fAcc').textContent=(Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100)+'%';
+    const uniq = {}; Game.missed.forEach(w=>uniq[w.text]=w.meaning);
+    const ml = document.getElementById('missedList'); ml.innerHTML = Object.keys(uniq).length?Object.entries(uniq).map(([w,m])=>`<div><b>${w}</b><span>${m}</span></div>`).join(''):'<div style="color:#7cff6b">全部击中，太强了！</div>';
+    this.show('overScreen');
+  },
+  banks(){
+    const sel = document.getElementById('bankSelect'); sel.innerHTML = Bank.names.map(n=>`<option ${n===Bank.current?'selected':''}>${n} (${(Bank.isCustom&&n===Bank.current)?'自定义 · ':''}${window.WORD_BANKS&&window.WORD_BANKS[n]?window.WORD_BANKS[n].length:JSON.parse(localStorage.getItem('wordstrike_custom_banks')||'{}')[n]?.length||0} 词)</option>`).join('');
+    document.getElementById('bankChips').innerHTML = Bank.names.map(n=>`<span class="chip ${n===Bank.current?'on':'sel'}" data-n="${n}">${n}</span>`).join('');
+    document.getElementById('bankChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ Bank.use(c.dataset.n); UI.banks(); });
+    document.getElementById('bankName').textContent=Bank.current;
+  }
+};
+
+// ---------------------------------------------------------- bindings
+Bank.load(); UI.banks(); UI.lives();
+const $=id=>document.getElementById(id);
+$('btnStart').onclick=()=>{ Bank.use($('bankSelect').value.replace(/ \(.*$/,'')); Game.start(); };
+$('btnAgain').onclick=()=>Game.start();
+$('btnMenu').onclick=$('btnQuit').onclick=()=>{ Game.state='menu'; Game.words=[]; UI.banks(); UI.show('startScreen'); };
+$('btnPause').onclick=()=>togglePause();
+$('btnResume').onclick=()=>togglePause();
+$('btnSound').onclick=()=>{ Audio_.init(); const on=Audio_.toggle(); $('btnSound').textContent=on?'🔊 音效':'🔇 静音'; };
+let prevState='menu';
+$('btnBank').onclick=$('btnBank2').onclick=()=>{ if(Game.state==='play') Game.state='pause'; prevState=Game.state; UI.banks(); UI.show('bankScreen'); };
+$('btnBankClose').onclick=()=>{ UI.banks(); if(prevState==='pause'){ UI.show('pauseScreen'); } else UI.show(prevState==='over'?'overScreen':'startScreen'); };
+$('btnBankSave').onclick=()=>{
+  const words = Bank.parseText($('bankText').value); const name=$('bankNewName').value.trim()||('自定义词库 '+new Date().toLocaleDateString());
+  if(words.length<3){ alert('没有解析到有效单词（至少 3 个）。每行格式：单词 释义'); return; }
+  Bank.saveCustom(name,words); $('bankText').value=''; $('bankNewName').value=''; UI.banks(); alert(`已保存「${name}」，共 ${words.length} 个单词，已设为当前词库。`);
+};
+$('bankFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ $('bankText').value=r.result; if(!$('bankNewName').value) $('bankNewName').value=f.name.replace(/\.[^.]+$/,''); }; r.readAsText(f,'utf-8'); };
+function togglePause(){ if(Game.state==='play'){ Game.state='pause'; UI.show('pauseScreen'); } else if(Game.state==='pause'){ Game.state='play'; Game.lastFrame=performance.now(); UI.show(null); } }
+
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if(tag==='TEXTAREA'||tag==='INPUT'||tag==='SELECT') return;
+  if(e.key==='Escape'){ togglePause(); e.preventDefault(); return; }
+  if(Game.state==='menu' && e.key==='Enter'){ $('btnStart').click(); return; }
+  if(Game.state==='over' && e.key==='Enter'){ Game.start(); return; }
+  if(Game.state!=='play') return;
+  if(e.key==='Backspace'){ Game.backspace(); e.preventDefault(); return; }
+  if(/^[a-zA-Z'\-]$/.test(e.key)){ Game.key(e.key.toLowerCase()); e.preventDefault(); }
+});
+// keep the audio context alive after first gesture
+addEventListener('pointerdown',()=>Audio_.init(),{once:true});
+requestAnimationFrame(t=>{ Game.lastFrame=t; Game.loop(t); });
+</script>
+</body>
+</html>
