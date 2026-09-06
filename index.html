@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WordStrike · 单词打击</title>
+<title>WordStrike · 单词打击 / 指法 / 自然码训练</title>
 <style>
   :root{
     --neon:#38f2ff; --neon2:#ff3cac; --gold:#ffd166; --bg:#05070f;
@@ -22,17 +22,48 @@
   #lives{display:flex;gap:6px;margin-top:4px}
   #lives i{width:22px;height:8px;border-radius:4px;background:var(--neon2);box-shadow:0 0 10px var(--neon2);transition:all .3s}
   #lives i.off{background:rgba(255,255,255,.08);box-shadow:none}
+  #lives i.inf{background:#7cff6b;box-shadow:0 0 10px #7cff6b}
   #combo{position:fixed;top:78px;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.3em;color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.8);opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
   #combo b{font-size:34px;display:block;text-align:center;letter-spacing:0}
+  #progBar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--neon),#7c5cff);width:0;z-index:6;box-shadow:0 0 10px var(--neon);transition:width .3s}
 
   /* input echo */
-  #typed{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:700;letter-spacing:.12em;color:#fff;text-shadow:0 0 18px var(--neon);pointer-events:none;z-index:5;min-height:40px;font-family:"JetBrains Mono","Consolas",monospace}
+  #typed{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:700;letter-spacing:.12em;color:#fff;text-shadow:0 0 18px var(--neon);pointer-events:none;z-index:5;min-height:40px;font-family:"JetBrains Mono","Consolas",monospace;transition:bottom .2s}
   #typed::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--neon)}
   @keyframes blink{50%{opacity:0}}
+  body.kb #typed{bottom:218px}
+
+  /* ---------- 虚拟键盘 + 手型提示 ---------- */
+  #kbWrap{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);display:none;align-items:flex-end;gap:16px;z-index:5;pointer-events:none}
+  body.kb #kbWrap{display:flex}
+  #kb{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:rgba(8,12,28,.72);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(56,242,255,.08)}
+  .krow{display:flex;gap:6px}
+  .krow:nth-child(2){margin-left:14px}
+  .krow:nth-child(3){margin-left:34px}
+  .key{position:relative;width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s,background .12s,box-shadow .12s;color:rgba(232,246,255,.85)}
+  .key .main{font-size:15px;font-weight:700;font-family:Consolas,"JetBrains Mono",monospace;line-height:1}
+  .key .zrm{font-size:8px;line-height:1;color:rgba(232,246,255,.5);margin-top:3px;white-space:nowrap;display:none;font-family:Consolas,monospace}
+  body.zrm .key .zrm{display:block}
+  .key::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:14px;height:3px;border-radius:2px;background:var(--fc);opacity:.75}
+  .key.home::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);width:8px;height:2px;background:rgba(255,255,255,.4);border-radius:1px}
+  .key.hint{background:var(--fc);color:#04101a;border-color:#fff;box-shadow:0 0 22px var(--fc),0 0 44px var(--fc);z-index:2;animation:kpulse .7s ease-in-out infinite}
+  .key.hint .zrm{color:rgba(4,16,26,.75)}
+  @keyframes kpulse{0%,100%{transform:scale(1.28)}50%{transform:scale(1.45)}}
+  .key.down{background:rgba(56,242,255,.45);transform:scale(.9)}
+  .key.bad{background:#ff3cac!important;color:#fff;animation:kshake .25s}
+  @keyframes kshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .key.good{background:#7cff6b!important;color:#04101a}
+  #kbCallout{position:fixed;transform:translate(-50%,-100%);pointer-events:none;z-index:7;text-align:center;opacity:0;transition:opacity .15s}
+  #kbCallout .k{font-size:36px;font-weight:900;font-family:Consolas,monospace;line-height:1;text-shadow:0 0 18px currentColor}
+  #kbCallout .f{font-size:12px;letter-spacing:.12em;color:#fff;background:rgba(0,0,0,.6);padding:3px 10px;border-radius:999px;margin-top:4px;display:inline-block;white-space:nowrap}
+  .hand{width:110px;height:120px;opacity:.9}
+  .hand .fg{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.28);stroke-width:1.5;transition:fill .15s}
+  .hand .fg.on{fill:var(--fc);stroke:#fff;filter:drop-shadow(0 0 8px var(--fc))}
+  @media (max-width:900px){ .hand{display:none} }
 
   /* buttons */
-  #tools{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:6}
-  .btn{pointer-events:auto;background:rgba(56,242,255,.08);border:1px solid var(--line);color:var(--neon);padding:8px 18px;border-radius:999px;font-size:13px;letter-spacing:.15em;cursor:pointer;transition:all .2s;backdrop-filter:blur(6px)}
+  #tools{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:6}
+  .btn{pointer-events:auto;background:rgba(56,242,255,.08);border:1px solid var(--line);color:var(--neon);padding:8px 18px;border-radius:999px;font-size:13px;letter-spacing:.15em;cursor:pointer;transition:all .2s;backdrop-filter:blur(6px);font-family:inherit}
   .btn:hover{background:rgba(56,242,255,.2);box-shadow:0 0 18px rgba(56,242,255,.4)}
   .btn.primary{background:linear-gradient(135deg,var(--neon),#7c5cff);color:#04101a;border:none;font-weight:700;padding:14px 40px;font-size:18px;box-shadow:0 0 30px rgba(56,242,255,.5)}
   .btn.primary:hover{transform:scale(1.04);box-shadow:0 0 50px rgba(56,242,255,.8)}
@@ -40,48 +71,88 @@
   /* overlays */
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:radial-gradient(ellipse at center,rgba(5,7,15,.55),rgba(5,7,15,.92));opacity:1;transition:opacity .35s}
   .overlay.hidden{opacity:0;pointer-events:none}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px 44px;max-width:640px;width:92vw;text-align:center;box-shadow:0 0 60px rgba(56,242,255,.15),inset 0 0 40px rgba(56,242,255,.04);backdrop-filter:blur(14px);max-height:90vh;overflow:auto}
-  h1.logo{font-size:56px;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,var(--neon),#fff,var(--neon2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(56,242,255,.6));margin-bottom:4px}
-  .sub{color:rgba(232,246,255,.6);letter-spacing:.35em;font-size:12px;margin-bottom:26px}
-  .help{color:rgba(232,246,255,.75);font-size:14px;line-height:1.9;margin:14px 0 22px}
+  .overlay.hidden *{pointer-events:none!important}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 40px;max-width:780px;width:94vw;text-align:center;box-shadow:0 0 60px rgba(56,242,255,.15),inset 0 0 40px rgba(56,242,255,.04);backdrop-filter:blur(14px);max-height:92vh;overflow:auto}
+  h1.logo{font-size:52px;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,var(--neon),#fff,var(--neon2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(56,242,255,.6));margin-bottom:2px}
+  .sub{color:rgba(232,246,255,.6);letter-spacing:.35em;font-size:12px;margin-bottom:18px}
+  .help{color:rgba(232,246,255,.75);font-size:13.5px;line-height:1.8;margin:10px 0 14px}
   kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:1px 7px;font-family:monospace;font-size:12px}
-  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0;align-items:center}
   select,input[type=text],textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);color:#e8f6ff;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit}
   select:focus,textarea:focus{outline:none;box-shadow:0 0 12px rgba(56,242,255,.4)}
   textarea{width:100%;height:150px;font-family:"Consolas",monospace;font-size:13px;resize:vertical}
   .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;margin:3px;color:rgba(232,246,255,.8)}
   .chip.on{background:rgba(56,242,255,.2);color:var(--neon);cursor:pointer}
   .chip.sel{cursor:pointer}
+  .chip.weak{border-color:rgba(255,60,172,.5);color:#ffb3dc}
+  .chip.weak b{color:var(--neon2)}
   .big{font-size:52px;font-weight:900;color:var(--gold);text-shadow:0 0 30px rgba(255,209,102,.6);margin:6px 0}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
   .grid div{background:rgba(255,255,255,.04);border-radius:10px;padding:10px}
   .grid .lbl{font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)}
   .grid .val{font-size:22px;font-weight:700;color:var(--neon)}
-  .missed{text-align:left;max-height:180px;overflow:auto;background:rgba(0,0,0,.3);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.8;margin-top:8px}
+  .missed{text-align:left;max-height:150px;overflow:auto;background:rgba(0,0,0,.3);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.8;margin-top:8px}
   .missed b{color:var(--neon2)}
   .missed span{color:rgba(232,246,255,.7);margin-left:8px}
+  .missed code{color:var(--gold);font-family:Consolas,monospace;margin-left:8px}
   h2{font-size:20px;letter-spacing:.15em;margin-bottom:12px;color:var(--neon)}
   .small{font-size:12px;color:rgba(232,246,255,.5);line-height:1.7;margin-top:8px;text-align:left}
   label.tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:rgba(232,246,255,.8);cursor:pointer;pointer-events:auto}
   #flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at bottom,rgba(255,60,172,.55),transparent 65%);transition:opacity .08s}
+  .stars{font-size:38px;letter-spacing:.1em;color:var(--gold);text-shadow:0 0 22px rgba(255,209,102,.7);margin:2px 0 6px}
+  .stars .off{color:rgba(255,255,255,.15);text-shadow:none}
+
+  /* mode cards & lesson grid */
+  .modes{display:flex;gap:10px;justify-content:center;margin:6px 0 14px}
+  .mode{flex:1;max-width:220px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 10px;cursor:pointer;transition:all .2s;text-align:center}
+  .mode b{display:block;font-size:16px;margin-bottom:3px}
+  .mode small{color:rgba(232,246,255,.55);font-size:11.5px;line-height:1.4;display:block}
+  .mode:hover{background:rgba(56,242,255,.08)}
+  .mode.on{border-color:var(--neon);background:rgba(56,242,255,.14);box-shadow:0 0 20px rgba(56,242,255,.3)}
+  .lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 6px;text-align:left}
+  .lesson{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;cursor:pointer;transition:all .15s;position:relative}
+  .lesson:hover{background:rgba(56,242,255,.08)}
+  .lesson.on{border-color:var(--gold);background:rgba(255,209,102,.1);box-shadow:0 0 16px rgba(255,209,102,.25)}
+  .lesson .n{font-size:13px;font-weight:700;color:#fff}
+  .lesson .d{font-size:11px;color:rgba(232,246,255,.55);font-family:Consolas,monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lesson .s{font-size:12px;color:var(--gold);margin-top:3px;letter-spacing:.05em}
+  .lesson .s .off{color:rgba(255,255,255,.15)}
+  .optbox{display:none}.optbox.on{display:block}
+
+  /* zrm reference table */
+  .zrmtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;margin:8px 0;text-align:left}
+  .zrmtab div{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.5}
+  .zrmtab b{font-family:Consolas,monospace;font-size:18px;color:var(--neon);margin-right:6px}
+  .zrmtab i{font-style:normal;color:rgba(232,246,255,.85)}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="flash"></div>
+<div id="progBar"></div>
 
 <div id="hud">
   <div class="stat"><span class="lbl">Score 分数</span><span class="val" id="score">0</span>
     <div id="lives"></div></div>
   <div class="stat" style="align-items:center"><span class="lbl">Level 等级</span><span class="val" id="level">1</span>
-    <span class="lbl" id="bankName" style="margin-top:2px;letter-spacing:.1em"></span></div>
+    <span class="lbl" id="bankName" style="margin-top:2px;letter-spacing:.1em;text-transform:none"></span></div>
   <div class="stat right"><span class="lbl">Accuracy 准确率</span><span class="val" id="acc">100%</span>
     <span class="lbl" id="wpm">0 WPM</span></div>
 </div>
 <div id="combo"><b>0</b>COMBO</div>
 <div id="typed"></div>
+
+<!-- 虚拟键盘 -->
+<div id="kbWrap">
+  <svg class="hand" id="handL" viewBox="0 0 140 150"></svg>
+  <div id="kb"></div>
+  <svg class="hand" id="handR" viewBox="0 0 140 150"></svg>
+</div>
+<div id="kbCallout"><div class="k">F</div><div class="f">左手食指</div></div>
+
 <div id="tools">
   <button class="btn" id="btnPause">⏸ 暂停 (ESC)</button>
+  <button class="btn" id="btnKb">⌨️ 键盘</button>
   <button class="btn" id="btnBank">📚 词库</button>
   <button class="btn" id="btnSound">🔊 音效</button>
 </div>
@@ -91,52 +162,78 @@
   <div class="card">
     <h1 class="logo">WORD STRIKE</h1>
     <div class="sub">TYPE · STRIKE · REMEMBER</div>
-    <p class="help">单词从天而降，敲出它们把它们击碎！<br>
-      输入时会自动锁定匹配的单词，打完整个单词即击中并显示中文释义。<br>
-      单词落到底部会扣一条生命。<kbd>Backspace</kbd> 删除 · <kbd>Esc</kbd> 暂停</p>
-    <div class="row">
-      <select id="bankSelect"></select>
+
+    <div class="modes">
+      <div class="mode on" data-m="classic"><b>⚔️ 单词打击</b><small>英文单词从天而降<br>敲出它们并记住释义</small></div>
+      <div class="mode" data-m="letter"><b>⌨️ 字母指法</b><small>基准键 → 上下排 → 全键盘<br>手指提示，练出盲打</small></div>
+      <div class="mode" data-m="zrm"><b>🀄 自然码双拼</b><small>韵母 · 声母 · 汉字 · 词语<br>看字打码，键位提示</small></div>
+    </div>
+
+    <div class="optbox on" id="optClassic">
+      <p class="help">单词落下时敲出它，会自动锁定匹配的单词；打完整个单词即击中并显示中文释义。<br>落到底部的粉线扣一条命。<kbd>Backspace</kbd> 删除 · <kbd>Esc</kbd> 暂停</p>
+      <div class="row">
+        <select id="bankSelect"></select>
+        <label class="tog"><input type="checkbox" id="showMeaning" checked> 显示中文提示</label>
+        <button class="btn" id="btnBank2">📚 更换 / 导入词库</button>
+      </div>
+    </div>
+    <div class="optbox" id="optLesson">
+      <p class="help" id="lessonHelp"></p>
+      <div class="lessons" id="lessonGrid"></div>
+      <div class="row" id="zrmRefRow" style="display:none"><button class="btn" id="btnZrmRef">📖 自然码键位表</button></div>
+    </div>
+
+    <div class="row" style="margin-top:6px">
       <select id="diffSelect">
         <option value="0">轻松 Easy</option>
         <option value="1" selected>普通 Normal</option>
         <option value="2">困难 Hard</option>
         <option value="3">地狱 Insane</option>
       </select>
-      <label class="tog"><input type="checkbox" id="showMeaning" checked> 显示中文提示</label>
+      <select id="hintSelect" title="键盘提示方式">
+        <option value="always">💡 总是提示键位</option>
+        <option value="delay" selected>⏱ 延迟提示（1.2 秒后 / 打错时）</option>
+        <option value="off">🚫 不提示</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="showKb"> 显示屏幕键盘</label>
+      <label class="tog"><input type="checkbox" id="practice"> 练习模式（不扣命）</label>
     </div>
-    <div class="row" style="margin-top:18px">
-      <button class="btn primary" id="btnStart">开 始 游 戏</button>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="btnStart">开 始</button>
     </div>
-    <div class="row"><button class="btn" id="btnBank2">📚 更换 / 导入词库</button></div>
+    <div id="weakHome" class="small" style="text-align:center"></div>
   </div>
 </div>
 
 <!-- pause -->
 <div class="overlay hidden" id="pauseScreen">
-  <div class="card">
+  <div class="card" style="max-width:480px">
     <h2>已暂停 PAUSED</h2>
     <div class="row"><button class="btn primary" id="btnResume">继续</button><button class="btn" id="btnQuit">返回主菜单</button></div>
   </div>
 </div>
 
-<!-- game over -->
+<!-- game over / lesson complete -->
 <div class="overlay hidden" id="overScreen">
   <div class="card">
-    <h2>GAME OVER</h2>
+    <h2 id="overTitle">GAME OVER</h2>
+    <div class="stars" id="stars" style="display:none"></div>
     <div class="big" id="finalScore">0</div>
     <div class="grid">
       <div><div class="lbl">击中</div><div class="val" id="fHits">0</div></div>
       <div><div class="lbl">最高连击</div><div class="val" id="fCombo">0</div></div>
       <div><div class="lbl">准确率</div><div class="val" id="fAcc">0%</div></div>
+      <div><div class="lbl">速度</div><div class="val" id="fWpm">0</div></div>
     </div>
-    <div id="missedWrap"><div class="lbl" style="text-align:left;font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)">需要复习的单词</div><div class="missed" id="missedList"></div></div>
-    <div class="row" style="margin-top:16px"><button class="btn primary" id="btnAgain">再来一局</button><button class="btn" id="btnMenu">主菜单</button></div>
+    <div id="weakWrap"><div class="lbl" style="text-align:left;font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)">薄弱键位（本局 + 历史）</div><div id="weakList" style="text-align:left;margin:4px 0 8px"></div></div>
+    <div id="missedWrap"><div class="lbl" id="missedTitle" style="text-align:left;font-size:11px;letter-spacing:.2em;color:rgba(232,246,255,.5)">需要复习的单词</div><div class="missed" id="missedList"></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="btnAgain">再来一局</button><button class="btn" id="btnRetryWrong" style="display:none">🔁 只练错的</button><button class="btn" id="btnNext" style="display:none">➡ 下一课</button><button class="btn" id="btnMenu">主菜单</button></div>
   </div>
 </div>
 
 <!-- bank editor -->
 <div class="overlay hidden" id="bankScreen">
-  <div class="card" style="text-align:left">
+  <div class="card" style="text-align:left;max-width:640px">
     <h2>📚 词库管理</h2>
     <div class="small">当前可用词库（点击选择）：</div>
     <div id="bankChips" style="margin:6px 0 14px"></div>
@@ -155,16 +252,33 @@
   </div>
 </div>
 
+<!-- zrm reference -->
+<div class="overlay hidden" id="zrmScreen">
+  <div class="card" style="text-align:left">
+    <h2>📖 自然码双拼 键位表</h2>
+    <div class="small">双拼 = 每个汉字只打两键：<b>第一键 = 声母</b>，<b>第二键 = 韵母</b>。声母除 <b>zh→V、ch→I、sh→U</b> 外与全拼相同。韵母按下表：</div>
+    <div class="zrmtab" id="zrmTable"></div>
+    <div class="small"><b>零声母</b>（a o e ai ei ao ou an en ang eng er 开头的字）：两个字母的直接打（爱=ai、安=an、二=er），一个字母的打两遍（啊=aa、哦=oo、饿=ee），三个字母的打首字母 + 韵母键（昂=ah、鞥=eg）。</div>
+    <div class="small">例：中=vs（zh+ong） 国=go（g+uo） 学=xt（x+üe） 天=tm（t+ian） 光=gd（g+uang） 女=nv（n+ü） 六=lq（l+iu）</div>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="btnZrmClose">知道了</button></div>
+  </div>
+</div>
+
 <script src="words/cet4.js"></script>
+<script src="words/hanzi.js"></script>
 <script>
 /* =====================================================================
-   WordStrike —— 单文件 Canvas 打字背单词游戏
+   WordStrike —— 单文件 Canvas 打字训练游戏
    结构：
-     Audio   —— WebAudio 合成音效（无需音频文件）
-     Bank    —— 词库加载 / 解析 / 本地保存
-     FX      —— 粒子、冲击波、激光、浮动文字、震屏
-     Game    —— 主循环、单词生成、输入匹配、计分
-     UI      —— DOM 绑定
+     Audio    —— WebAudio 合成音效（无需音频文件）
+     Bank     —— 英文词库加载 / 解析 / 本地保存
+     ZRM      —— 自然码双拼编码（拼音 → 两键）
+     Lessons  —— 字母指法课程 & 自然码课程（每课一个生成器）
+     KB       —— 屏幕虚拟键盘、手指高亮、键位提示气泡
+     Stats    —— 每键正确/错误统计（跨局保存）、课程星级
+     FX       —— 粒子、冲击波、激光、浮动文字、震屏
+     Game     —— 主循环、目标生成、输入匹配、计分、提示逻辑
+     UI       —— DOM 绑定
    ===================================================================== */
 
 // ---------------------------------------------------------- Audio
@@ -193,11 +307,13 @@ const Audio_ = (() => {
     init, toggle(){ enabled=!enabled; return enabled; }, get enabled(){return enabled},
     key(){ tone(1200+Math.random()*300,.05,'square',.08,-400); },
     wrong(){ tone(160,.15,'sawtooth',.2,-60); },
+    hint(){ tone(1568,.06,'sine',.08,0); tone(2093,.08,'sine',.06,0,.06); },
     hit(combo){ const base = 440*Math.pow(1.06, Math.min(combo,24)); tone(base,.12,'triangle',.25,300); tone(base*1.5,.25,'sine',.18,0,.04); noise(.25,.35); },
     miss(){ tone(220,.4,'sawtooth',.3,-150); tone(110,.5,'square',.2,-60,.05); noise(.4,.4); },
     levelUp(){ [523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.25,0,i*.09)); },
     combo(){ tone(880,.08,'sine',.2,600); tone(1320,.12,'sine',.15,400,.06); },
     over(){ [392,330,262,196].forEach((f,i)=>tone(f,.45,'sawtooth',.25,-40,i*.28)); },
+    win(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,.3,'triangle',.25,0,i*.1)); noise(.5,.2,.5); },
     start(){ [262,392,523,784].forEach((f,i)=>tone(f,.2,'triangle',.25,0,i*.08)); }
   };
 })();
@@ -238,9 +354,187 @@ const Bank = (() => {
   return { load, parseText, saveCustom, use, get names(){return Object.keys(banks)}, get current(){return current}, get words(){return banks[current]||[]}, get isCustom(){ try{return !!JSON.parse(localStorage.getItem(LS)||'{}')[current]}catch(e){return false} } };
 })();
 
+// ---------------------------------------------------------- ZRM 自然码
+// @zrm-start
+const ZRM = {
+  initials: { zh:'v', ch:'i', sh:'u' },
+  finals: { a:'a',o:'o',e:'e',i:'i',u:'u',v:'v', ai:'l',ei:'z',ao:'k',ou:'b',an:'j',en:'f',ang:'h',eng:'g',ong:'s',er:'r',
+            ia:'w',ua:'w',ie:'x',uo:'o',ue:'t',ve:'t',iu:'q',ui:'v',iao:'c',ian:'m',uan:'r',in:'n',un:'p',iang:'d',uang:'d',ing:'y',iong:'s',uai:'y' },
+  zero:   { a:'aa',o:'oo',e:'ee',ai:'ai',ei:'ei',ao:'ao',ou:'ou',an:'an',en:'en',ang:'ah',eng:'eg',er:'er' },
+  // 韵母表：韵母、键、例字、例字拼音
+  FINALS: [
+    ['iu','q','六','liu4'],['ia','w','家','jia1'],['ua','w','花','hua1'],['e','e','的','de5'],['uan','r','关','guan1'],['er','r','二','er4'],
+    ['ue','t','月','yue4'],['ve','t','略','lve4'],['ing','y','明','ming2'],['uai','y','快','kuai4'],['u','u','书','shu1'],['i','i','一','yi1'],
+    ['o','o','波','bo1'],['uo','o','国','guo2'],['un','p','春','chun1'],
+    ['a','a','大','da4'],['ong','s','中','zhong1'],['iong','s','熊','xiong2'],['iang','d','想','xiang3'],['uang','d','光','guang1'],
+    ['en','f','人','ren2'],['eng','g','生','sheng1'],['ang','h','上','shang4'],['an','j','三','san1'],['ao','k','好','hao3'],['ai','l','来','lai2'],
+    ['ei','z','北','bei3'],['ie','x','谢','xie4'],['iao','c','小','xiao3'],['v','v','女','nv3'],['ui','v','水','shui3'],['ou','b','走','zou3'],['in','n','心','xin1'],['ian','m','天','tian1']
+  ],
+  ZERO_EX: { a:['啊','a1'],o:['哦','o2'],e:['饿','e4'],ai:['爱','ai4'],ei:['诶','ei1'],ao:['熬','ao2'],ou:['欧','ou1'],an:['安','an1'],en:['恩','en1'],ang:['昂','ang2'],eng:['鞥','eng1'],er:['二','er4'] },
+  // 把一个无声调拼音音节编码成两键，如 zhong → vs；无法识别返回 null
+  encode(py){
+    py = py.toLowerCase().replace(/ü/g,'v').replace(/[^a-z]/g,'');
+    let ini='', fin=py;
+    if(/^(zh|ch|sh)/.test(py)){ ini=py.slice(0,2); fin=py.slice(2); }
+    else if(/^[bpmfdtnlgkhjqxrzcsyw]/.test(py)){ ini=py[0]; fin=py.slice(1); }
+    if(!ini) return this.zero[fin]||null;
+    const fk = this.finals[fin]; if(!fk) return null;
+    return (this.initials[ini]||ini)+fk;
+  },
+  // 每个键上应显示的韵母标签（用于虚拟键盘键帽）
+  keyLabel(k){
+    const f = this.FINALS.filter(x=>x[1]===k).map(x=>x[0]==='v'?'ü':x[0]==='ve'?'üe':x[0]);
+    const ini = Object.keys(this.initials).find(i=>this.initials[i]===k);
+    return (ini?[ini]:[]).concat(f).join(' ');
+  }
+};
+// 拼音数字声调 → 带调拼音：zhong1 → zhōng
+function toneMark(s){
+  const m = String(s).match(/^([a-zü]+)([1-5])?$/i); if(!m) return s;
+  let py = m[1].replace(/v/g,'ü'); const t = +(m[2]||5); if(t===5) return py;
+  const marks = {a:'āáǎà',e:'ēéěè',i:'īíǐì',o:'ōóǒò',u:'ūúǔù','ü':'ǖǘǚǜ'};
+  let idx = -1;
+  if(py.includes('a')) idx=py.indexOf('a'); else if(py.includes('e')) idx=py.indexOf('e'); else if(py.includes('ou')) idx=py.indexOf('o');
+  else { for(let i=py.length-1;i>=0;i--) if('iouü'.includes(py[i])){ idx=i; break; } }
+  if(idx<0) return py;
+  return py.slice(0,idx)+marks[py[idx]][t-1]+py.slice(idx+1);
+}
+// 解析 hanzi.js 的紧凑格式 "中国zhong1guo2" → {hz, sylls, py, code}
+function parseHanzi(str){
+  const out = [];
+  for(const tok of String(str||'').trim().split(/\s+/)){
+    const m = tok.match(/^([^a-z0-9]+)([a-z0-9]+)$/i); if(!m) continue;
+    const sylls = m[2].match(/[a-z]+[1-5]?/g)||[];
+    if(sylls.length!==m[1].length) { console.warn('拼音与字数不匹配：',tok); continue; }
+    const codes = sylls.map(s=>ZRM.encode(s.replace(/[1-5]/,'')));
+    if(codes.some(c=>!c)) { console.warn('无法编码：',tok); continue; }
+    out.push({ hz:m[1], sylls, py:sylls.map(toneMark).join(' '), code:codes.join('') });
+  }
+  return out;
+}
+// @zrm-end
+
+// ---------------------------------------------------------- 手指分工
+const FINGER = {}, FINGER_NAME = {lp:'左手小指',lr:'左手无名指',lm:'左手中指',li:'左手食指',ri:'右手食指',rm:'右手中指',rr:'右手无名指',rp:'右手小指'};
+const FINGER_COLOR = {lp:'#ff3cac',lr:'#c77dff',lm:'#7cff6b',li:'#38f2ff',ri:'#ffd166',rm:'#7cff6b',rr:'#c77dff',rp:'#ff3cac'};
+[['qaz','lp'],['wsx','lr'],['edc','lm'],['rfvtgb','li'],['yhnujm','ri'],['ik','rm'],['ol','rr'],['p','rp']].forEach(([ks,f])=>ks.split('').forEach(k=>FINGER[k]=f));
+const HOME_KEYS = 'asdfjkl';
+
+// ---------------------------------------------------------- Lessons
+const HANZI = parseHanzi((window.HANZI_DATA||{}).chars), HANZI_WORDS = parseHanzi((window.HANZI_DATA||{}).words);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const genPool = chars => () => { const c = pick(chars); return {code:c, display:c, sub:''}; };
+const genCombo = (chars,min,max) => () => { const n = min+Math.floor(Math.random()*(max-min+1)); let s=''; for(let i=0;i<n;i++) s+=pick(chars); return {code:s, display:s, sub:''}; };
+const genFinals = keys => { const list = ZRM.FINALS.filter(f=>keys.includes(f[1])); return () => { const f = pick(list); return {code:f[1], display:f[0]==='v'?'ü':f[0]==='ve'?'üe':f[0], sub:`${f[2]} ${toneMark(f[3])}`, kind:'final'}; }; };
+const genHanzi = list => () => { const h = pick(list); return {code:h.code, display:h.hz, sub:h.py}; };
+const genZero = () => () => { const fin = pick(Object.keys(ZRM.zero)); const ex = ZRM.ZERO_EX[fin]; return {code:ZRM.zero[fin], display:fin, sub:`${ex[0]} ${toneMark(ex[1])} · 零声母`, kind:'final'}; };
+const genMix = gens => () => pick(gens)();
+const ZH_CH_SH = HANZI.filter(h=>/^(zh|ch|sh)/.test(h.sylls[0]));
+const NOT_ZCS = HANZI.filter(h=>/^[zcs][^h]/.test(h.sylls[0]));
+
+const LESSONS = {
+  letter: [
+    {id:'l1', name:'基准键 · 左手', desc:'A S D F', gen:genPool('asdf'), count:30},
+    {id:'l2', name:'基准键 · 右手', desc:'J K L', gen:genPool('jkl'), count:30},
+    {id:'l3', name:'基准键 · 双手', desc:'A S D F G H J K L', gen:genPool('asdfghjkl'), count:40},
+    {id:'l4', name:'上排键', desc:'Q W E R T Y U I O P', gen:genPool('qwertyuiop'), count:40},
+    {id:'l5', name:'下排键', desc:'Z X C V B N M', gen:genPool('zxcvbnm'), count:35},
+    {id:'l6', name:'食指扩展', desc:'R T F G V B · Y U H J N M', gen:genPool('rtfgvbyuhjnm'), count:40},
+    {id:'l7', name:'无名指 / 小指', desc:'Q A Z W S X · O L P', gen:genPool('qazwsxolp'), count:40},
+    {id:'l8', name:'全键盘', desc:'26 个字母随机', gen:genPool('abcdefghijklmnopqrstuvwxyz'), count:50},
+    {id:'l9', name:'基准键组合', desc:'asdf / jkl 2~4 连打', gen:genCombo('asdfghjkl',2,4), count:30},
+    {id:'l10', name:'全键盘组合', desc:'2~5 个字母连打', gen:genCombo('abcdefghijklmnopqrstuvwxyz',2,5), count:40},
+  ],
+  zrm: [
+    {id:'z1', name:'韵母 · 上排', desc:'iu ia ua e uan er üe ing uai u i o uo un', gen:genFinals('qwertyuiop'), count:40},
+    {id:'z2', name:'韵母 · 中排', desc:'a ong iong iang uang en eng ang an ao ai', gen:genFinals('asdfghjkl'), count:40},
+    {id:'z3', name:'韵母 · 下排', desc:'ei ie iao ü ui ou in ian', gen:genFinals('zxcvbnm'), count:35},
+    {id:'z4', name:'韵母 · 全部', desc:'34 个韵母混合', gen:genFinals('qwertyuiopasdfghjklzxcvbnm'), count:50},
+    {id:'z5', name:'声母 zh ch sh', desc:'zh→V ch→I sh→U（含 z c s 对照）', gen:genMix([genHanzi(ZH_CH_SH),genHanzi(ZH_CH_SH),genHanzi(NOT_ZCS)]), count:40},
+    {id:'z6', name:'零声母', desc:'aa oo ee ai an ah eg er…', gen:genZero(), count:30},
+    {id:'z7', name:'常用汉字', desc:'看字打双拼 · 两键一字', gen:genHanzi(HANZI), count:50},
+    {id:'z8', name:'常用词语', desc:'两字 / 三字词连打', gen:genHanzi(HANZI_WORDS), count:40},
+    {id:'z9', name:'综合挑战', desc:'韵母 + 汉字 + 词语', gen:genMix([genFinals('qwertyuiopasdfghjklzxcvbnm'),genHanzi(HANZI),genHanzi(HANZI_WORDS)]), count:60},
+  ]
+};
+const MODE_HELP = {
+  letter:'字母落下时按下对应的键。屏幕键盘会<b>放大闪烁</b>目标键并高亮该用的<b>手指</b>（颜色 = 手指）。<br>基准键位：左手 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>，右手 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>，食指放在有凸点的 F / J 上，打完回到基准键。',
+  zrm:'自然码双拼：每个汉字只打两键（声母键 + 韵母键）。韵母课只需按<b>一个键</b>，汉字/词语课按完整编码。<br>屏幕键盘键帽上标有每个键对应的韵母，提示气泡会告诉你下一键是什么、用哪根手指。'
+};
+
+// ---------------------------------------------------------- Stats（跨局保存）
+const Stats = (() => {
+  const LS_K='wordstrike_keystats', LS_L='wordstrike_lessons';
+  let keys={}, lessons={};
+  try{ keys=JSON.parse(localStorage.getItem(LS_K)||'{}'); }catch(e){}
+  try{ lessons=JSON.parse(localStorage.getItem(LS_L)||'{}'); }catch(e){}
+  return {
+    mergeKeys(session){ for(const k in session){ keys[k]=keys[k]||{ok:0,bad:0}; keys[k].ok+=session[k].ok; keys[k].bad+=session[k].bad; } localStorage.setItem(LS_K,JSON.stringify(keys)); },
+    weak(session, n=6){
+      const all={}; for(const k in keys) all[k]={ok:keys[k].ok,bad:keys[k].bad};
+      for(const k in (session||{})){ all[k]=all[k]||{ok:0,bad:0}; all[k].ok+=session[k].ok; all[k].bad+=session[k].bad; }
+      return Object.entries(all).map(([k,v])=>({k,ok:v.ok,bad:v.bad,rate:v.bad/(v.ok+v.bad)})).filter(x=>x.ok+x.bad>=3 && x.bad>0).sort((a,b)=>b.rate-a.rate||b.bad-a.bad).slice(0,n);
+    },
+    lesson(id){ return lessons[id]||null; },
+    saveLesson(id, stars, score){ const p=lessons[id]||{stars:0,score:0}; lessons[id]={stars:Math.max(p.stars,stars),score:Math.max(p.score,score)}; localStorage.setItem(LS_L,JSON.stringify(lessons)); }
+  };
+})();
+
+// ---------------------------------------------------------- KB 虚拟键盘
+const KB = (() => {
+  const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
+  let keyEls={}, hintKey=null, hintItem=null, fingerEls={};
+  function handSVG(side){
+    // 手掌 + 4 指 + 拇指；右手为左手镜像
+    const fingers = [[8,48,62],[32,28,82],[56,18,92],[80,30,80]]; // 小指→食指：x, y, h
+    let s = `<g ${side==='r'?'transform="translate(140,0) scale(-1,1)"':''}>`;
+    s += `<rect class="fg" x="8" y="88" width="90" height="58" rx="18"/>`;
+    fingers.forEach(([x,y,h],i)=>{ const idx = 4-i; s += `<rect class="fg" data-f="${side}${idx}" x="${x}" y="${y}" width="18" height="${h}" rx="9"/>`; });
+    s += `<rect class="fg" data-f="${side}0" x="100" y="82" width="18" height="52" rx="9" transform="rotate(-35 109 82)"/></g>`;
+    return s;
+  }
+  function build(){
+    const kb = document.getElementById('kb'); kb.innerHTML='';
+    for(const r of ROWS){ const row=document.createElement('div'); row.className='krow';
+      for(const k of r){ const el=document.createElement('div'); el.className='key'+(HOME_KEYS.includes(k)?' home':''); el.dataset.k=k; el.style.setProperty('--fc',FINGER_COLOR[FINGER[k]]);
+        el.innerHTML=`<span class="main">${k.toUpperCase()}</span><span class="zrm">${ZRM.keyLabel(k)}</span>`; row.appendChild(el); keyEls[k]=el; }
+      kb.appendChild(row); }
+    document.getElementById('handL').innerHTML=handSVG('l'); document.getElementById('handR').innerHTML=handSVG('r');
+    document.querySelectorAll('.hand .fg[data-f]').forEach(e=>fingerEls[e.dataset.f]=e);
+  }
+  function fingerEl(f){ if(!f) return null; const side=f[0], idx={p:4,r:3,m:2,i:1}[f[1]]; return fingerEls[side+idx]; }
+  function placeCallout(){
+    const c=document.getElementById('kbCallout'); if(!hintKey||!keyEls[hintKey]) return;
+    const r=keyEls[hintKey].getBoundingClientRect(); c.style.left=(r.left+r.width/2)+'px'; c.style.top=(r.top-14)+'px';
+  }
+  function setHint(key, item){
+    if(key===hintKey && item===hintItem) return;
+    if(hintKey && keyEls[hintKey]) keyEls[hintKey].classList.remove('hint');
+    for(const f in fingerEls) fingerEls[f].classList.remove('on');
+    const c=document.getElementById('kbCallout');
+    hintKey=key; hintItem=item;
+    if(!key || !keyEls[key]){ c.style.opacity=0; return; }
+    keyEls[key].classList.add('hint');
+    const fg=FINGER[key], fe=fingerEl(fg); if(fe){ fe.classList.add('on'); fe.style.setProperty('--fc',FINGER_COLOR[fg]); }
+    document.getElementById('handL').style.setProperty('--fc',FINGER_COLOR[fg]); document.getElementById('handR').style.setProperty('--fc',FINGER_COLOR[fg]);
+    c.querySelector('.k').textContent=key.toUpperCase(); c.querySelector('.k').style.color=FINGER_COLOR[fg];
+    let label=FINGER_NAME[fg];
+    if(document.body.classList.contains('zrm')){ const zl=ZRM.keyLabel(key); if(zl) label+=' · '+zl; }
+    c.querySelector('.f').textContent=label; c.style.opacity=1; placeCallout();
+  }
+  function press(k, ok){
+    const el=keyEls[k]; if(!el) return;
+    el.classList.remove('bad','good','down'); void el.offsetWidth;
+    el.classList.add(ok?'good':'bad'); setTimeout(()=>el.classList.remove('good','bad'),ok?120:300);
+  }
+  function show(on){ document.body.classList.toggle('kb',!!on); if(on) setTimeout(placeCallout,220); }
+  addEventListener('resize',placeCallout);
+  return { build, setHint, press, show, placeCallout, get visible(){ return document.body.classList.contains('kb'); } };
+})();
+
 // ---------------------------------------------------------- Canvas & FX
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
-let W=0,H=0,DPR=1;
+let W=0,H=0,DPR=1,GY=0; // GY = 底部危险线的 y
 function resize(){ DPR = Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
 addEventListener('resize',resize); resize();
 
@@ -251,7 +545,7 @@ const FX = {
   burst(x,y,color,n=40,power=1){
     for(let i=0;i<n;i++){ const a=rnd(0,6.283), s=rnd(60,420)*power; this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,life:1,decay:rnd(.8,1.8),size:rnd(1.5,4.5),color,g:380,spark:Math.random()<.3}); }
   },
-  letters(x,y,word,color){ // 字母碎片
+  letters(x,y,word,color){
     const chars = word.split('');
     chars.forEach((ch,i)=>{ const a=rnd(-2.8,-.3); const s=rnd(120,320); this.particles.push({x:x+(i-chars.length/2)*16,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,decay:rnd(.6,1),size:22,color,g:600,ch,rot:rnd(0,6.28),vr:rnd(-8,8)}); });
   },
@@ -269,21 +563,17 @@ const FX = {
   drawBack(t){
     const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070a1c'); g.addColorStop(.6,'#050814'); g.addColorStop(1,'#0b0416');
     ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    // stars
     for(const s of this.stars){ const y=(s.y*H + t*12*s.z)%H; const a=.25+.55*Math.abs(Math.sin(t*1.5+s.tw)); ctx.fillStyle=`rgba(180,230,255,${a*s.z})`; ctx.fillRect(s.x*W, y, 1.4*s.z+.4, 1.4*s.z+.4); }
-    // perspective grid
     ctx.save(); ctx.strokeStyle='rgba(56,242,255,.10)'; ctx.lineWidth=1;
-    const hz = H*.62;
-    for(let i=-10;i<=10;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*W*.08, hz); ctx.lineTo(W/2+i*W*.6, H); ctx.stroke(); }
-    for(let k=0;k<12;k++){ const p=((t*.35)+k/12)%1; const y=hz+(H-hz)*p*p; ctx.globalAlpha=p*.9; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    const hz = GY*.62;
+    for(let i=-10;i<=10;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*W*.08, hz); ctx.lineTo(W/2+i*W*.6, GY+100); ctx.stroke(); }
+    for(let k=0;k<12;k++){ const p=((t*.35)+k/12)%1; const y=hz+(GY+100-hz)*p*p; if(y>GY) continue; ctx.globalAlpha=p*.9; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
     ctx.restore();
-    // ground glow / danger line
-    const dg = ctx.createLinearGradient(0,H-90,0,H); dg.addColorStop(0,'rgba(255,60,172,0)'); dg.addColorStop(1,`rgba(255,60,172,${.35+this.flash*.6})`);
-    ctx.fillStyle=dg; ctx.fillRect(0,H-90,W,90);
+    const dg = ctx.createLinearGradient(0,GY,0,GY+70); dg.addColorStop(0,`rgba(255,60,172,${.35+this.flash*.6})`); dg.addColorStop(1,'rgba(255,60,172,0)');
+    ctx.fillStyle=dg; ctx.fillRect(0,GY,W,70);
     ctx.strokeStyle=`rgba(255,60,172,${.6+.4*Math.sin(t*4)})`; ctx.lineWidth=2; ctx.shadowColor='#ff3cac'; ctx.shadowBlur=18;
-    ctx.beginPath(); ctx.moveTo(0,H-100); ctx.lineTo(W,H-100); ctx.stroke(); ctx.shadowBlur=0;
-    // turret
-    ctx.save(); ctx.translate(W/2,H-100);
+    ctx.beginPath(); ctx.moveTo(0,GY); ctx.lineTo(W,GY); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.save(); ctx.translate(W/2,GY);
     ctx.fillStyle='rgba(56,242,255,.9)'; ctx.shadowColor='#38f2ff'; ctx.shadowBlur=25;
     ctx.beginPath(); ctx.moveTo(-26,0); ctx.lineTo(-12,-22); ctx.lineTo(12,-22); ctx.lineTo(26,0); ctx.closePath(); ctx.fill();
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,-14,5+2*Math.sin(t*6),0,6.28); ctx.fill();
@@ -291,13 +581,13 @@ const FX = {
   },
   drawFront(){
     ctx.save(); ctx.globalCompositeOperation='lighter';
-    for(const b of this.beams){ ctx.strokeStyle=b.color; ctx.lineWidth=2+10*b.life; ctx.shadowColor=b.color; ctx.shadowBlur=30; ctx.globalAlpha=b.life; ctx.beginPath(); ctx.moveTo(W/2,H-114); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.lineWidth=1; ctx.strokeStyle='#fff'; ctx.stroke(); }
+    for(const b of this.beams){ ctx.strokeStyle=b.color; ctx.lineWidth=2+10*b.life; ctx.shadowColor=b.color; ctx.shadowBlur=30; ctx.globalAlpha=b.life; ctx.beginPath(); ctx.moveTo(W/2,GY-14); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.lineWidth=1; ctx.strokeStyle='#fff'; ctx.stroke(); }
     ctx.globalAlpha=1; ctx.shadowBlur=0;
     for(const r of this.rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=r.life; ctx.lineWidth=3*r.life+1; ctx.shadowColor=r.color; ctx.shadowBlur=20; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,6.283); ctx.stroke(); }
     ctx.globalAlpha=1; ctx.shadowBlur=0;
     for(const p of this.particles){
       ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
-      if(p.ch){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.font=`700 ${p.size}px Consolas,monospace`; ctx.fillStyle=p.color; ctx.shadowColor=p.color; ctx.shadowBlur=14; ctx.textAlign='center'; ctx.fillText(p.ch,0,8); ctx.restore(); }
+      if(p.ch){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.font=`700 ${p.size}px Consolas,"PingFang SC","Microsoft YaHei",monospace`; ctx.fillStyle=p.color; ctx.shadowColor=p.color; ctx.shadowBlur=14; ctx.textAlign='center'; ctx.fillText(p.ch,0,8); ctx.restore(); }
       else { ctx.fillStyle=p.spark?'#fff':p.color; ctx.shadowColor=p.color; ctx.shadowBlur=p.spark?12:6; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,6.283); ctx.fill(); }
     }
     ctx.restore();
@@ -308,46 +598,62 @@ const FX = {
 
 // ---------------------------------------------------------- Game
 const COLORS=['#38f2ff','#ff3cac','#ffd166','#7cff6b','#c77dff','#ff8c42'];
+const MONO='Consolas,"JetBrains Mono",monospace', CJK='"PingFang SC","Microsoft YaHei",sans-serif';
+const isCJK = s => /[一-鿿]/.test(s);
 const Game = {
-  state:'menu', words:[], typed:'', target:null, score:0, lives:5, level:1, combo:0, maxCombo:0, hits:0, misses:0, keys:0, badKeys:0,
-  spawnT:0, time:0, showMeaning:true, diff:1, missed:[], usedIdx:[], lastFrame:0, levelHits:0, correctChars:0,
+  state:'menu', mode:'classic', lesson:null, words:[], typed:'', target:null, score:0, lives:5, level:1, combo:0, maxCombo:0, hits:0, misses:0, keys:0, badKeys:0,
+  spawnT:0, time:0, showMeaning:true, diff:1, missed:[], usedIdx:[], lastFrame:0, levelHits:0, correctChars:0, spawned:0, practice:false,
+  hintMode:'delay', hintKey:null, hintSince:0, hintForce:false, hintVisible:false, keyStats:{}, wrongItems:{}, lastCode:'',
   diffTable:[{speed:22,interval:3.2,maxOn:4},{speed:32,interval:2.5,maxOn:5},{speed:45,interval:1.9,maxOn:7},{speed:62,interval:1.4,maxOn:9}],
-  start(){
-    Object.assign(this,{words:[],typed:'',target:null,score:0,lives:5,level:1,combo:0,maxCombo:0,hits:0,misses:0,keys:0,badKeys:0,spawnT:1,time:0,missed:[],usedIdx:[],levelHits:0,correctChars:0});
-    this.showMeaning = document.getElementById('showMeaning').checked;
-    this.diff = +document.getElementById('diffSelect').value;
-    this.state='play'; UI.show(null); UI.lives(); UI.hud(); document.getElementById('bankName').textContent=Bank.current;
+  start(lessonOverride){
+    Object.assign(this,{words:[],typed:'',target:null,score:0,lives:5,level:1,combo:0,maxCombo:0,hits:0,misses:0,keys:0,badKeys:0,spawnT:1,time:0,missed:[],usedIdx:[],levelHits:0,correctChars:0,spawned:0,hintKey:null,hintSince:0,hintForce:false,keyStats:{},wrongItems:{},lastCode:''});
+    this.mode = Prefs.mode;
+    this.lesson = lessonOverride || (this.mode==='classic' ? null : (LESSONS[this.mode].find(l=>l.id===Prefs.lesson[this.mode]) || LESSONS[this.mode][0]));
+    this.showMeaning = $('showMeaning').checked;
+    this.diff = +$('diffSelect').value; this.hintMode = $('hintSelect').value; this.practice = $('practice').checked;
+    document.body.classList.toggle('zrm', this.mode==='zrm'); KB.show($('showKb').checked);
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    this.state='play'; UI.show(null); UI.lives(); UI.hud(); UI.typed(); UI.combo(); $('bankName').textContent = this.lesson ? this.lesson.name : Bank.current;
     Audio_.init(); Audio_.start(); this.lastFrame=performance.now();
   },
   pickWord(){
     const list = Bank.words; if(!list.length) return null;
     if(this.usedIdx.length>=list.length) this.usedIdx=[];
-    let i, tries=0; do{ i=Math.floor(Math.random()*list.length); tries++; }while((this.usedIdx.includes(i) || this.words.some(w=>w.text===list[i][0]) || (this.level<3 && list[i][0].length>9 && tries<30)) && tries<60);
+    let i, tries=0; do{ i=Math.floor(Math.random()*list.length); tries++; }while((this.usedIdx.includes(i) || this.words.some(w=>w.code===list[i][0]) || (this.level<3 && list[i][0].length>9 && tries<30)) && tries<60);
     this.usedIdx.push(i); return list[i];
   },
-  spawn(){
-    const w = this.pickWord(); if(!w) return;
-    ctx.font='700 28px Consolas,monospace'; const tw = ctx.measureText(w[0]).width;
-    const d = this.diffTable[this.diff];
-    const speed = d.speed*(1+(this.level-1)*.13)*rnd(.85,1.2);
-    let x, ok=false; for(let t=0;t<12&&!ok;t++){ x=rnd(tw/2+30, W-tw/2-30); ok=!this.words.some(o=>Math.abs(o.x-x)<(o.w+tw)/2+30 && o.y<120); }
-    this.words.push({text:w[0],meaning:w[1],x,y:-30,vy:speed,w:tw,color:COLORS[Math.floor(Math.random()*COLORS.length)],hue:rnd(0,360),wob:rnd(0,6.28),born:this.time});
+  nextItem(){
+    if(this.mode==='classic'){ const w=this.pickWord(); return w?{code:w[0],display:w[0],sub:w[1]}:null; }
+    let it; for(let t=0;t<8;t++){ it=this.lesson.gen(this); if(it.code!==this.lastCode && !this.words.some(w=>w.code===it.code)) break; }
+    this.lastCode=it.code; return it;
   },
+  bigFont(it){ return it.display===it.code ? `700 28px ${MONO}` : (isCJK(it.display) ? `700 ${it.display.length>1?34:40}px ${CJK}` : `700 34px ${MONO}`); },
+  spawn(){
+    const it = this.nextItem(); if(!it) return;
+    ctx.font=this.bigFont(it); const tw = Math.max(50, ctx.measureText(it.display).width);
+    const d = this.diffTable[this.diff];
+    const speed = d.speed*(1+(this.level-1)*.13)*rnd(.85,1.2)*(this.practice?.6:1);
+    let x, ok=false; for(let t=0;t<12&&!ok;t++){ x=rnd(tw/2+30, W-tw/2-30); ok=!this.words.some(o=>Math.abs(o.x-x)<(o.w+tw)/2+30 && o.y<120); }
+    this.words.push(Object.assign(it,{x,y:-30,vy:speed,w:tw,color:COLORS[Math.floor(Math.random()*COLORS.length)],wob:rnd(0,6.28),born:this.time}));
+    this.spawned++;
+  },
+  expectedKey(){ if(this.target) return this.target.code[this.typed.length]; const low=this.lowest(); return low?low.code[0]:null; },
+  lowest(){ let b=null; for(const w of this.words) if(!b||w.y>b.y) b=w; return b; },
+  stat(k,ok){ if(!k) return; const s=this.keyStats[k]=this.keyStats[k]||{ok:0,bad:0}; ok?s.ok++:s.bad++; },
   key(ch){
     if(this.state!=='play') return;
     this.keys++;
     let t = this.target;
-    if(!t){ // lock onto the lowest word starting with ch
-      const c = this.words.filter(w=>w.text[0]===ch).sort((a,b)=>b.y-a.y);
-      if(c.length){ t=this.target=c[0]; }
-    }
-    if(t && t.text[this.typed.length]===ch){
-      this.typed+=ch; this.correctChars++; Audio_.key();
-      FX.burst(t.x+(this.typed.length-t.text.length/2)*16-8, t.y, t.color, 4, .35);
-      if(this.typed===t.text) this.hit(t);
+    if(!t){ const c = this.words.filter(w=>w.code[0]===ch).sort((a,b)=>b.y-a.y); if(c.length){ t=this.target=c[0]; } }
+    if(t && t.code[this.typed.length]===ch){
+      this.typed+=ch; this.correctChars++; Audio_.key(); this.stat(ch,true); KB.press(ch,true); this.hintForce=false;
+      FX.burst(t.x+(this.typed.length-t.code.length/2)*16-8, t.y, t.color, 4, .35);
+      if(this.typed===t.code) this.hit(t);
     } else {
       this.badKeys++; Audio_.wrong(); FX.shake=Math.max(FX.shake,4); this.combo=0; UI.combo();
-      const echo=document.getElementById('typed'); echo.style.color='#ff3cac'; setTimeout(()=>echo.style.color='',120);
+      const exp = this.expectedKey(); this.stat(exp,false); KB.press(ch,false); this.hintForce=true;
+      if(t) this.wrongItems[t.code]=t; else { const low=this.lowest(); if(low && this.mode!=='classic') this.wrongItems[low.code]=low; }
+      const echo=$('typed'); echo.style.color='#ff3cac'; setTimeout(()=>echo.style.color='',120);
     }
     UI.typed(); UI.hud();
   },
@@ -356,10 +662,12 @@ const Game = {
     this.words.splice(this.words.indexOf(w),1);
     this.combo++; this.maxCombo=Math.max(this.maxCombo,this.combo); this.hits++; this.levelHits++;
     const mult = 1+Math.floor(this.combo/5)*.5;
-    const pts = Math.round((w.text.length*10 + Math.max(0,60-(this.time-w.born)*6)) * mult);
+    const pts = Math.round((w.code.length*10 + Math.max(0,60-(this.time-w.born)*6)) * mult);
     this.score+=pts; this.typed=''; this.target=null;
-    FX.beam(w.x,w.y,w.color); FX.burst(w.x,w.y,w.color,60,1.2); FX.burst(w.x,w.y,'#ffffff',15,.6); FX.ring(w.x,w.y,w.color); FX.letters(w.x,w.y,w.text,w.color);
-    FX.float(w.x,w.y-30,'+'+pts,'#ffd166',24); if(w.meaning) FX.float(w.x,w.y+34,w.meaning,'#ffffff',30);
+    FX.beam(w.x,w.y,w.color); FX.burst(w.x,w.y,w.color,60,1.2); FX.burst(w.x,w.y,'#ffffff',15,.6); FX.ring(w.x,w.y,w.color); FX.letters(w.x,w.y,w.display,w.color);
+    FX.float(w.x,w.y-30,'+'+pts,'#ffd166',24);
+    if(this.mode==='classic'){ if(w.sub) FX.float(w.x,w.y+34,w.sub,'#ffffff',30); }
+    else if(w.display!==w.code) FX.float(w.x,w.y+34,`${w.display} = ${w.code.toUpperCase()}`,'#ffffff',26);
     FX.shake=Math.max(FX.shake,6+Math.min(this.combo,20)*.5);
     Audio_.hit(this.combo); if(this.combo>0&&this.combo%10===0){ Audio_.combo(); FX.ring(W/2,H/2,'#ffd166',Math.max(W,H)); FX.float(W/2,H/2-80,`${this.combo} COMBO!`,'#ffd166',56); }
     if(this.levelHits>=10){ this.levelHits=0; this.level++; Audio_.levelUp(); FX.float(W/2,H*.4,`LEVEL ${this.level}`,'#38f2ff',60); FX.ring(W/2,H*.4,'#38f2ff',Math.max(W,H)*.6); }
@@ -368,20 +676,39 @@ const Game = {
   miss(w){
     this.words.splice(this.words.indexOf(w),1);
     if(this.target===w){ this.target=null; this.typed=''; UI.typed(); }
-    this.lives--; this.misses++; this.combo=0; this.missed.push(w);
-    FX.burst(w.x,H-100,'#ff3cac',50,1); FX.ring(w.x,H-100,'#ff3cac',200); FX.shake=18; FX.flash=1;
-    FX.float(w.x,H-160,`${w.text}  ${w.meaning}`,'#ff3cac',26);
-    document.getElementById('flash').style.opacity=1; setTimeout(()=>document.getElementById('flash').style.opacity=0,120);
+    if(!this.practice) this.lives--;
+    this.misses++; this.combo=0; this.missed.push(w); if(this.mode!=='classic') this.wrongItems[w.code]=w;
+    FX.burst(w.x,GY,'#ff3cac',50,1); FX.ring(w.x,GY,'#ff3cac',200); FX.shake=18; FX.flash=1;
+    FX.float(w.x,GY-60,this.mode==='classic'?`${w.display}  ${w.sub}`:`${w.display} = ${w.code.toUpperCase()}`,'#ff3cac',26);
+    $('flash').style.opacity=1; setTimeout(()=>$('flash').style.opacity=0,120);
     Audio_.miss(); UI.lives(); UI.combo(); UI.hud();
-    if(this.lives<=0) this.over();
+    if(this.lives<=0) this.over(false);
   },
-  over(){ this.state='over'; Audio_.over(); UI.gameOver(); },
+  over(complete){
+    this.state='over'; KB.setHint(null,null); Stats.mergeKeys(this.keyStats);
+    let stars=0;
+    if(this.lesson){
+      const acc = this.keys?(this.keys-this.badKeys)/this.keys:1, missRate=this.misses/this.lesson.count;
+      if(complete) stars = (acc>=.97 && this.misses===0) ? 3 : (acc>=.9 && missRate<=.1) ? 2 : 1;
+      if(this.lesson.id) Stats.saveLesson(this.lesson.id, stars, this.score);
+    }
+    if(complete){ Audio_.win(); FX.ring(W/2,H/2,'#ffd166',Math.max(W,H)); } else Audio_.over();
+    UI.gameOver(complete, stars);
+  },
   update(dt){
     this.time+=dt;
     const d=this.diffTable[this.diff];
     this.spawnT-=dt;
-    if(this.spawnT<=0 && this.words.length<d.maxOn+Math.floor(this.level/2)){ this.spawn(); this.spawnT = d.interval/(1+(this.level-1)*.1)*rnd(.7,1.2); }
-    for(const w of [...this.words]){ w.y+=w.vy*dt; if(w.y>=H-100) this.miss(w); }
+    const canSpawn = !this.lesson || this.spawned<this.lesson.count;
+    if(canSpawn && this.spawnT<=0 && this.words.length<d.maxOn+Math.floor(this.level/2)){ this.spawn(); this.spawnT = d.interval/(1+(this.level-1)*.1)*rnd(.7,1.2); }
+    for(const w of [...this.words]){ w.y+=w.vy*dt; if(w.y>=GY) this.miss(w); }
+    if(this.lesson && this.spawned>=this.lesson.count && !this.words.length && this.state==='play'){ this.over(true); return; }
+    // ---- 键位提示
+    const key = this.expectedKey(), item = this.target||this.lowest();
+    if(key!==this.hintKey){ this.hintKey=key; this.hintSince=this.time; if(!this.target) this.hintForce=false; }
+    const vis = !!key && KB.visible && (this.hintMode==='always' || (this.hintMode==='delay' && (this.hintForce || this.time-this.hintSince>1.2)));
+    if(vis && !this.hintVisible && this.hintMode==='delay') Audio_.hint();
+    this.hintVisible=vis; KB.setHint(vis?key:null, item);
   },
   draw(){
     ctx.save();
@@ -389,75 +716,136 @@ const Game = {
     FX.drawBack(this.time);
     ctx.textAlign='center'; ctx.textBaseline='middle';
     for(const w of this.words){
-      const isT = w===this.target, danger = (H-100-w.y)<140;
-      const wob = Math.sin(this.time*2+w.wob)*3;
-      const x = w.x+wob;
-      ctx.font='700 28px Consolas,"JetBrains Mono",monospace';
-      const cw = 16.9; // approx char width at 28px monospace (measured below)
-      const total = ctx.measureText(w.text).width, chw = total/w.text.length, x0 = x-total/2;
-      // glow halo
-      if(isT){ ctx.save(); ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(x,w.y,0,x,w.y,total*.8); g.addColorStop(0,w.color+'44'); g.addColorStop(1,'transparent'); ctx.fillStyle=g; ctx.fillRect(x-total,w.y-60,total*2,120); ctx.restore(); }
-      ctx.textAlign='left';
-      for(let i=0;i<w.text.length;i++){
-        const done = isT && i<this.typed.length;
-        ctx.shadowColor = done?'#ffffff':(danger?'#ff3cac':w.color); ctx.shadowBlur = done?22:(isT?18:10);
-        ctx.fillStyle = done?'#ffffff':(danger?'#ffb3dc':w.color);
-        if(done){ ctx.font='900 30px Consolas,"JetBrains Mono",monospace'; } else ctx.font='700 28px Consolas,"JetBrains Mono",monospace';
-        ctx.fillText(w.text[i], x0+i*chw, w.y);
+      const isT = w===this.target, danger = (GY-w.y)<140;
+      const x = w.x+Math.sin(this.time*2+w.wob)*3;
+      const baseColor = danger?'#ffb3dc':w.color, glow = danger?'#ff3cac':w.color;
+      if(isT){ ctx.save(); ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(x,w.y,0,x,w.y,w.w*.9); g.addColorStop(0,w.color+'44'); g.addColorStop(1,'transparent'); ctx.fillStyle=g; ctx.fillRect(x-w.w*1.2,w.y-70,w.w*2.4,140); ctx.restore(); }
+      let boxH = 44, boxTop = w.y-22;
+      if(w.display===w.code){
+        // 纯字母：逐字母着色显示打字进度
+        ctx.font=`700 28px ${MONO}`; const total=ctx.measureText(w.code).width, chw=total/w.code.length, x0=x-total/2; ctx.textAlign='left';
+        for(let i=0;i<w.code.length;i++){ const done=isT&&i<this.typed.length; ctx.shadowColor=done?'#fff':glow; ctx.shadowBlur=done?22:(isT?18:10); ctx.fillStyle=done?'#fff':baseColor; ctx.font=done?`900 30px ${MONO}`:`700 28px ${MONO}`; ctx.fillText(w.code[i], x0+i*chw, w.y); }
+        ctx.shadowBlur=0; ctx.textAlign='center';
+        if(this.mode==='classic' && this.showMeaning && w.sub){ ctx.font=`13px ${CJK}`; ctx.fillStyle=isT?'rgba(255,255,255,.95)':'rgba(232,246,255,.5)'; ctx.fillText(w.sub,x,w.y+24); boxH+=16; }
+      } else {
+        // 汉字 / 韵母：大字 + 编码进度 + 小注
+        ctx.font=this.bigFont(w); ctx.shadowColor=glow; ctx.shadowBlur=isT?20:10; ctx.fillStyle=isT?'#fff':baseColor; ctx.fillText(w.display,x,w.y-6); ctx.shadowBlur=0;
+        const showCode = this.hintMode==='always' || (this.hintMode==='delay' && this.hintVisible && (isT || (!this.target && w===this.lowest())));
+        ctx.font=`700 17px ${MONO}`; const n=w.code.length, cw=13, x0=x-(n*cw)/2+cw/2; const typedN=isT?this.typed.length:0;
+        for(let i=0;i<n;i++){ const done=i<typedN; const chr = (done||showCode)?w.code[i]:'·'; ctx.fillStyle=done?'#fff':(showCode?'rgba(255,209,102,.9)':'rgba(232,246,255,.35)'); ctx.shadowColor=done?'#fff':'#ffd166'; ctx.shadowBlur=done?12:(showCode?8:0); ctx.fillText(chr,x0+i*cw,w.y+22); }
+        ctx.shadowBlur=0;
+        if(w.sub){ ctx.font=`12px ${CJK}`; ctx.fillStyle=isT?'rgba(255,255,255,.9)':'rgba(232,246,255,.5)'; ctx.fillText(w.sub,x,w.y+42); }
+        boxH=76; boxTop=w.y-30;
       }
-      ctx.shadowBlur=0; ctx.textAlign='center';
-      if(this.showMeaning && w.meaning){ ctx.font='13px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle=isT?'rgba(255,255,255,.95)':'rgba(232,246,255,.5)'; ctx.fillText(w.meaning,x,w.y+24); }
-      if(isT){ ctx.strokeStyle=w.color; ctx.lineWidth=1.5; ctx.shadowColor=w.color; ctx.shadowBlur=12; ctx.globalAlpha=.6; ctx.beginPath(); ctx.roundRect?ctx.roundRect(x-total/2-12,w.y-22,total+24,44+(this.showMeaning&&w.meaning?16:0),8):ctx.rect(x-total/2-12,w.y-22,total+24,44); ctx.stroke(); ctx.globalAlpha=1; ctx.shadowBlur=0; }
+      if(isT){ ctx.strokeStyle=w.color; ctx.lineWidth=1.5; ctx.shadowColor=w.color; ctx.shadowBlur=12; ctx.globalAlpha=.6; ctx.beginPath(); ctx.roundRect?ctx.roundRect(x-w.w/2-12,boxTop,w.w+24,boxH,8):ctx.rect(x-w.w/2-12,boxTop,w.w+24,boxH); ctx.stroke(); ctx.globalAlpha=1; ctx.shadowBlur=0; }
     }
     FX.drawFront();
     ctx.restore();
   },
   loop(now){
     const dt = Math.min(.05,(now-this.lastFrame)/1000||0); this.lastFrame=now;
+    GY = KB.visible ? H-278 : H-100;
     if(this.state==='play') this.update(dt);
-    if(this.state!=='menu' || true){ FX.update(dt); this.draw(); }
+    FX.update(dt); this.draw();
     requestAnimationFrame(t=>this.loop(t));
   }
 };
 
+// ---------------------------------------------------------- Prefs
+const Prefs = (() => {
+  let p = {mode:'classic', lesson:{letter:'l1',zrm:'z1'}, hint:'delay', kb:{classic:false,letter:true,zrm:true}, practice:false};
+  try{ Object.assign(p, JSON.parse(localStorage.getItem('wordstrike_prefs')||'{}')); }catch(e){}
+  p.save = () => localStorage.setItem('wordstrike_prefs', JSON.stringify({mode:p.mode,lesson:p.lesson,hint:p.hint,kb:p.kb,practice:p.practice}));
+  return p;
+})();
+
 // ---------------------------------------------------------- UI
+const $=id=>document.getElementById(id);
+const starStr = n => Array.from({length:3},(_,i)=>`<span class="${i<n?'':'off'}">★</span>`).join('');
 const UI = {
-  show(id){ for(const s of ['startScreen','pauseScreen','overScreen','bankScreen']) document.getElementById(s).classList.toggle('hidden', s!==id); },
-  lives(){ document.getElementById('lives').innerHTML = Array.from({length:5},(_,i)=>`<i class="${i<Game.lives?'':'off'}"></i>`).join(''); },
+  show(id){ for(const s of ['startScreen','pauseScreen','overScreen','bankScreen','zrmScreen']) $(s).classList.toggle('hidden', s!==id); },
+  lives(){ $('lives').innerHTML = Game.practice ? '<i class="inf"></i><i class="inf"></i><i class="inf"></i><i class="inf"></i><i class="inf"></i>' : Array.from({length:5},(_,i)=>`<i class="${i<Game.lives?'':'off'}"></i>`).join(''); },
   hud(){
-    document.getElementById('score').textContent=Game.score; document.getElementById('level').textContent=Game.level;
-    const acc = Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100; document.getElementById('acc').textContent=acc+'%';
-    const wpm = Game.time>3?Math.round(Game.correctChars/5/(Game.time/60)):0; document.getElementById('wpm').textContent=wpm+' WPM';
+    $('score').textContent=Game.score; $('level').textContent=Game.level;
+    const acc = Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100; $('acc').textContent=acc+'%';
+    const wpm = Game.time>3?Math.round(Game.correctChars/5/(Game.time/60)):0; $('wpm').textContent=wpm+' WPM';
+    if(Game.lesson){ $('bankName').textContent=`${Game.lesson.name} · ${Game.hits}/${Game.lesson.count}`; $('progBar').style.width=(Game.hits/Game.lesson.count*100)+'%'; }
+    else $('progBar').style.width='0';
   },
-  typed(){ document.getElementById('typed').textContent=Game.typed; },
-  combo(){ const c=document.getElementById('combo'); c.style.opacity=Game.combo>=3?1:0; c.querySelector('b').textContent=Game.combo; c.style.transform=`translateX(-50%) scale(${1+Math.min(Game.combo,30)*.02})`; },
-  gameOver(){
-    document.getElementById('finalScore').textContent=Game.score; document.getElementById('fHits').textContent=Game.hits; document.getElementById('fCombo').textContent=Game.maxCombo;
-    document.getElementById('fAcc').textContent=(Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100)+'%';
-    const uniq = {}; Game.missed.forEach(w=>uniq[w.text]=w.meaning);
-    const ml = document.getElementById('missedList'); ml.innerHTML = Object.keys(uniq).length?Object.entries(uniq).map(([w,m])=>`<div><b>${w}</b><span>${m}</span></div>`).join(''):'<div style="color:#7cff6b">全部击中，太强了！</div>';
+  typed(){ $('typed').textContent=Game.typed; },
+  combo(){ const c=$('combo'); c.style.opacity=Game.combo>=3?1:0; c.querySelector('b').textContent=Game.combo; c.style.transform=`translateX(-50%) scale(${1+Math.min(Game.combo,30)*.02})`; },
+  weakHTML(session){
+    const w = Stats.weak(session); if(!w.length) return '<span style="color:#7cff6b;font-size:13px">暂无明显薄弱键位 👍</span>';
+    return w.map(x=>`<span class="chip weak"><b>${x.k.toUpperCase()}</b> 错 ${Math.round(x.rate*100)}% <span style="opacity:.6">(${x.bad}/${x.ok+x.bad})</span> · ${FINGER_NAME[FINGER[x.k]]||''}</span>`).join('');
+  },
+  gameOver(complete, stars){
+    const acc=(Game.keys?Math.round((Game.keys-Game.badKeys)/Game.keys*100):100);
+    $('overTitle').textContent = complete ? '🎉 训练完成' : (Game.lesson ? '训练失败 · 再试一次' : 'GAME OVER');
+    $('stars').style.display = Game.lesson?'block':'none'; $('stars').innerHTML = starStr(stars);
+    $('finalScore').textContent=Game.score; $('fHits').textContent=Game.hits; $('fCombo').textContent=Game.maxCombo; $('fAcc').textContent=acc+'%';
+    $('fWpm').textContent = (Game.time>3?Math.round(Game.correctChars/5/(Game.time/60)):0)+' WPM';
+    $('weakList').innerHTML = this.weakHTML(Game.keyStats);
+    const ml = $('missedList');
+    if(Game.mode==='classic'){
+      $('missedTitle').textContent='需要复习的单词';
+      const uniq = {}; Game.missed.forEach(w=>uniq[w.display]=w.sub);
+      ml.innerHTML = Object.keys(uniq).length?Object.entries(uniq).map(([w,m])=>`<div><b>${w}</b><span>${m}</span></div>`).join(''):'<div style="color:#7cff6b">全部击中，太强了！</div>';
+      $('btnRetryWrong').style.display='none'; $('btnNext').style.display='none';
+    } else {
+      $('missedTitle').textContent='打错 / 漏掉的目标';
+      const list = Object.values(Game.wrongItems);
+      ml.innerHTML = list.length?list.map(w=>`<div><b>${w.display}</b><code>${w.code.toUpperCase()}</code>${w.sub?`<span>${w.sub}</span>`:''}</div>`).join(''):'<div style="color:#7cff6b">零失误，完美！</div>';
+      $('btnRetryWrong').style.display=list.length?'':'none'; $('btnRetryWrong').textContent=`🔁 只练错的 (${list.length})`;
+      const arr=LESSONS[Game.mode], idx=arr.findIndex(l=>l.id===Game.lesson.id);
+      $('btnNext').style.display = (complete && idx>=0 && idx<arr.length-1) ? '' : 'none';
+    }
     this.show('overScreen');
   },
   banks(){
-    const sel = document.getElementById('bankSelect'); sel.innerHTML = Bank.names.map(n=>`<option ${n===Bank.current?'selected':''}>${n} (${(Bank.isCustom&&n===Bank.current)?'自定义 · ':''}${window.WORD_BANKS&&window.WORD_BANKS[n]?window.WORD_BANKS[n].length:JSON.parse(localStorage.getItem('wordstrike_custom_banks')||'{}')[n]?.length||0} 词)</option>`).join('');
-    document.getElementById('bankChips').innerHTML = Bank.names.map(n=>`<span class="chip ${n===Bank.current?'on':'sel'}" data-n="${n}">${n}</span>`).join('');
-    document.getElementById('bankChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ Bank.use(c.dataset.n); UI.banks(); });
-    document.getElementById('bankName').textContent=Bank.current;
+    const sel = $('bankSelect'); sel.innerHTML = Bank.names.map(n=>`<option ${n===Bank.current?'selected':''}>${n} (${(Bank.isCustom&&n===Bank.current)?'自定义 · ':''}${window.WORD_BANKS&&window.WORD_BANKS[n]?window.WORD_BANKS[n].length:JSON.parse(localStorage.getItem('wordstrike_custom_banks')||'{}')[n]?.length||0} 词)</option>`).join('');
+    $('bankChips').innerHTML = Bank.names.map(n=>`<span class="chip ${n===Bank.current?'on':'sel'}" data-n="${n}">${n}</span>`).join('');
+    $('bankChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ Bank.use(c.dataset.n); UI.banks(); });
+    if(Game.mode==='classic') $('bankName').textContent=Bank.current;
+  },
+  menu(){
+    const m = Prefs.mode;
+    document.querySelectorAll('.mode').forEach(e=>e.classList.toggle('on',e.dataset.m===m));
+    $('optClassic').classList.toggle('on',m==='classic'); $('optLesson').classList.toggle('on',m!=='classic');
+    $('zrmRefRow').style.display = m==='zrm'?'':'none';
+    $('showKb').checked = !!Prefs.kb[m]; $('hintSelect').value=Prefs.hint; $('practice').checked=!!Prefs.practice;
+    document.body.classList.toggle('zrm', m==='zrm');
+    if(m!=='classic'){
+      $('lessonHelp').innerHTML=MODE_HELP[m];
+      const cur = Prefs.lesson[m];
+      $('lessonGrid').innerHTML = LESSONS[m].map(l=>{ const st=Stats.lesson(l.id); return `<div class="lesson ${l.id===cur?'on':''}" data-id="${l.id}"><div class="n">${l.name}</div><div class="d">${l.desc}</div><div class="s">${starStr(st?st.stars:0)} <span style="opacity:.6;font-size:11px">${l.count} 题${st&&st.score?` · 最佳 ${st.score}`:''}</span></div></div>`; }).join('');
+      $('lessonGrid').querySelectorAll('.lesson').forEach(e=>e.onclick=()=>{ Prefs.lesson[m]=e.dataset.id; Prefs.save(); UI.menu(); });
+    }
+    $('weakHome').innerHTML = '薄弱键位：'+this.weakHTML(null);
+    $('btnStart').textContent = m==='classic' ? '开 始 游 戏' : '开 始 训 练';
   }
 };
 
 // ---------------------------------------------------------- bindings
-Bank.load(); UI.banks(); UI.lives();
-const $=id=>document.getElementById(id);
+Bank.load(); KB.build(); UI.banks(); UI.lives(); UI.menu();
+$('zrmTable').innerHTML = 'qwertyuiopasdfghjklzxcvbnm'.split('').map(k=>`<div><b>${k.toUpperCase()}</b><i>${ZRM.keyLabel(k)||'—'}</i></div>`).join('');
+document.querySelectorAll('.mode').forEach(e=>e.onclick=()=>{ Prefs.mode=e.dataset.m; Prefs.save(); UI.menu(); });
+$('hintSelect').onchange=()=>{ Prefs.hint=$('hintSelect').value; Prefs.save(); };
+$('showKb').onchange=()=>{ Prefs.kb[Prefs.mode]=$('showKb').checked; Prefs.save(); };
+$('practice').onchange=()=>{ Prefs.practice=$('practice').checked; Prefs.save(); };
 $('btnStart').onclick=()=>{ Bank.use($('bankSelect').value.replace(/ \(.*$/,'')); Game.start(); };
-$('btnAgain').onclick=()=>Game.start();
-$('btnMenu').onclick=$('btnQuit').onclick=()=>{ Game.state='menu'; Game.words=[]; UI.banks(); UI.show('startScreen'); };
+$('btnAgain').onclick=()=>Game.start(Game.lesson && !Game.lesson.id ? Game.lesson : null);
+$('btnRetryWrong').onclick=()=>{ const list=Object.values(Game.wrongItems).map(w=>({code:w.code,display:w.display,sub:w.sub,kind:w.kind})); Game.start({name:'🔁 错题重练', gen:()=>Object.assign({},pick(list)), count:Math.max(10,list.length*3)}); };
+$('btnNext').onclick=()=>{ const arr=LESSONS[Game.mode], idx=arr.findIndex(l=>l.id===Game.lesson.id); Prefs.lesson[Game.mode]=arr[idx+1].id; Prefs.save(); Game.start(); };
+$('btnMenu').onclick=$('btnQuit').onclick=()=>{ Game.state='menu'; Game.words=[]; KB.setHint(null,null); UI.banks(); UI.menu(); UI.show('startScreen'); };
 $('btnPause').onclick=()=>togglePause();
 $('btnResume').onclick=()=>togglePause();
+$('btnKb').onclick=()=>{ KB.show(!KB.visible); if(Game.state==='play'){ Prefs.kb[Game.mode]=KB.visible; Prefs.save(); $('showKb').checked=KB.visible; } };
 $('btnSound').onclick=()=>{ Audio_.init(); const on=Audio_.toggle(); $('btnSound').textContent=on?'🔊 音效':'🔇 静音'; };
 let prevState='menu';
 $('btnBank').onclick=$('btnBank2').onclick=()=>{ if(Game.state==='play') Game.state='pause'; prevState=Game.state; UI.banks(); UI.show('bankScreen'); };
 $('btnBankClose').onclick=()=>{ UI.banks(); if(prevState==='pause'){ UI.show('pauseScreen'); } else UI.show(prevState==='over'?'overScreen':'startScreen'); };
+$('btnZrmRef').onclick=()=>UI.show('zrmScreen');
+$('btnZrmClose').onclick=()=>UI.show('startScreen');
 $('btnBankSave').onclick=()=>{
   const words = Bank.parseText($('bankText').value); const name=$('bankNewName').value.trim()||('自定义词库 '+new Date().toLocaleDateString());
   if(words.length<3){ alert('没有解析到有效单词（至少 3 个）。每行格式：单词 释义'); return; }
@@ -472,12 +860,11 @@ addEventListener('keydown',e=>{
   if(tag==='TEXTAREA'||tag==='INPUT'||tag==='SELECT') return;
   if(e.key==='Escape'){ togglePause(); e.preventDefault(); return; }
   if(Game.state==='menu' && e.key==='Enter'){ $('btnStart').click(); return; }
-  if(Game.state==='over' && e.key==='Enter'){ Game.start(); return; }
+  if(Game.state==='over' && e.key==='Enter'){ $('btnAgain').click(); return; }
   if(Game.state!=='play') return;
   if(e.key==='Backspace'){ Game.backspace(); e.preventDefault(); return; }
   if(/^[a-zA-Z'\-]$/.test(e.key)){ Game.key(e.key.toLowerCase()); e.preventDefault(); }
 });
-// keep the audio context alive after first gesture
 addEventListener('pointerdown',()=>Audio_.init(),{once:true});
 requestAnimationFrame(t=>{ Game.lastFrame=t; Game.loop(t); });
 </script>
