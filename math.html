@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竖式乘法大挑战 · 亲子速算比赛</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#121b2e; --card2:#17223a; --line:rgba(148,185,255,.18);
+    --text:#eef4ff; --muted:#8fa3c7; --cyan:#38e8ff; --gold:#ffd166;
+    --green:#4ade80; --pink:#fb7185; --purple:#c084fc; --orange:#fb923c;
+    --mono:"JetBrains Mono","SF Mono","Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh; background:radial-gradient(circle at 20% 0%,#162442 0%,var(--bg) 55%);
+    color:var(--text); font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    padding:18px 16px 40px; line-height:1.5;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+
+  /* Topbar */
+  .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{font-size:22px;font-weight:800;letter-spacing:.04em;background:linear-gradient(90deg,var(--cyan),#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand .tag{font-size:12px;color:var(--muted);background:rgba(255,255,255,.06);padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
+  .top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  /* Buttons & controls */
+  .btn{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--text);
+    padding:8px 15px; border-radius:10px; font-size:13.5px; font-weight:600;
+    cursor:pointer; transition:background .15s,border-color .15s,transform .1s; font-family:inherit;
+    display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+  }
+  .btn:hover{background:rgba(56,232,255,.14);border-color:rgba(56,232,255,.45)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(135deg,#22d3ee,#6366f1);color:#04101d;border:none;font-weight:800}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.gold{background:linear-gradient(135deg,#ffd166,#fb923c);color:#1f1200;border:none;font-weight:800}
+  .btn.green{background:rgba(74,222,128,.18);border-color:rgba(74,222,128,.55);color:#86efac}
+  .btn.danger{background:rgba(251,113,133,.16);border-color:rgba(251,113,133,.5);color:#fda4af}
+  .btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  select, input[type=text], input[type=number]{
+    background:rgba(5,10,22,.7); border:1px solid var(--line); color:var(--text);
+    border-radius:9px; padding:7px 11px; font-size:13.5px; font-family:inherit;
+  }
+  select:focus, input:focus{outline:none;border-color:var(--cyan)}
+
+  /* Main layout */
+  .main-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+  @media (max-width:860px){ .main-grid{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px 20px; box-shadow:0 12px 32px rgba(0,0,0,.3);
+  }
+  .card-title{
+    font-size:13px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase;
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+  }
+  .card-title b{color:var(--text);font-size:15px;letter-spacing:.04em}
+
+  /* Problem stage */
+  .stage{
+    background:rgba(5,10,22,.65); border:1px solid rgba(56,232,255,.22); border-radius:14px;
+    padding:24px 16px 22px; text-align:center; margin-bottom:14px; position:relative;
+  }
+  .round-badge{
+    position:absolute; top:12px; left:14px; font-size:12px; color:var(--muted);
+    background:rgba(255,255,255,.06); padding:3px 10px; border-radius:999px;
+  }
+  .mode-badge{
+    position:absolute; top:12px; right:14px; font-size:12px; color:var(--cyan);
+    background:rgba(56,232,255,.1); padding:3px 10px; border-radius:999px;
+  }
+  .eq-inline{font-family:var(--mono);font-size:20px;color:var(--muted);margin-bottom:12px;letter-spacing:.06em}
+  .eq-inline b{color:var(--text)}
+
+  /* Vertical Multiplication Grid */
+  .vmath-wrap{display:inline-block;text-align:right;margin:4px auto 6px}
+  .vrow{display:flex;justify-content:flex-end;align-items:center;font-family:var(--mono)}
+  .vcell{
+    width:46px; height:52px; display:flex; align-items:center; justify-content:center;
+    font-size:38px; font-weight:800; position:relative;
+  }
+  @media (max-width:520px){ .vcell{width:34px;height:42px;font-size:28px} }
+  .vcell.op{color:var(--gold);font-size:32px;font-weight:700}
+  .vcell.pad{color:rgba(143,163,199,.28);font-weight:600}
+  .vcell.carry-top{height:22px;font-size:14px;font-weight:700;color:var(--pink);align-items:flex-end}
+  .vcell.carry-add{height:20px;font-size:13px;font-weight:700;color:var(--gold);align-items:flex-end}
+  .vrow.bar{border-bottom:3px solid rgba(238,244,255,.72);margin-bottom:6px;padding-bottom:4px}
+  .vrow.s1 .vcell:not(.pad):not(.op){color:#38e8ff}
+  .vrow.s2 .vcell:not(.pad):not(.op){color:#c084fc}
+  .vrow.s3 .vcell:not(.pad):not(.op){color:#fb923c}
+  .vrow.ans .vcell{color:var(--green)}
+  .vrow.hl{background:rgba(255,209,102,.1);border-radius:8px}
+  .vrow.step-row{cursor:pointer;transition:background .15s}
+  .vrow.step-row:hover{background:rgba(255,255,255,.06);border-radius:8px}
+  .vtag{
+    font-size:12px; font-family:-apple-system,"PingFang SC",sans-serif; font-weight:600;
+    margin-left:10px; padding:2px 8px; border-radius:999px; white-space:nowrap; min-width:82px; text-align:center;
+  }
+  .vtag.t1{background:rgba(56,232,255,.15);color:#38e8ff}
+  .vtag.t2{background:rgba(192,132,252,.15);color:#d8b4fe}
+  .vtag.t3{background:rgba(251,146,60,.15);color:#fdba74}
+  .vtag.ta{background:rgba(74,222,128,.16);color:#86efac}
+
+  .hidden-note{
+    margin-top:10px; font-size:13.5px; color:var(--muted);
+    background:rgba(255,255,255,.04); display:inline-block; padding:7px 14px; border-radius:999px;
+  }
+
+  /* Step-by-step detail box */
+  .step-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 8px}
+  .step-detail{
+    margin-top:12px; text-align:left; background:rgba(10,18,36,.85);
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+  }
+  .step-detail h3{font-size:14px;color:var(--gold);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .micro-list{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+  .micro-item{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    background:rgba(255,255,255,.035); padding:6px 10px; border-radius:8px;
+  }
+  .micro-item .idx{
+    font-family:var(--mono); font-size:11.5px; color:#04101d; background:var(--cyan);
+    padding:1px 7px; border-radius:999px; font-weight:800;
+  }
+  .micro-item code{font-family:var(--mono);font-size:14px;color:#fff;font-weight:700}
+  .micro-item .carry-pill{
+    font-size:12px; color:#fda4af; background:rgba(251,113,133,.15);
+    padding:1px 7px; border-radius:6px; font-weight:700;
+  }
+  .micro-item .write-pill{
+    font-size:12px; color:#86efac; background:rgba(74,222,128,.15);
+    padding:1px 7px; border-radius:6px; font-weight:700;
+  }
+
+  /* Stopwatch & Multi-stop Panel */
+  .clock-box{
+    background:rgba(5,10,22,.72); border:1px solid rgba(255,209,102,.25); border-radius:14px;
+    padding:18px 16px; text-align:center; margin-bottom:14px;
+  }
+  .clock-time{
+    font-family:var(--mono); font-size:52px; font-weight:900; letter-spacing:.04em;
+    font-variant-numeric:tabular-nums; color:var(--gold); line-height:1.1;
+  }
+  .clock-time.running{color:var(--cyan)}
+  .clock-time.paused{color:var(--orange)}
+  .clock-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .clock-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+
+  /* Players bar */
+  .players-bar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px;align-items:center}
+  .p-pill{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--text);
+    padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; transition:all .15s;
+  }
+  .p-pill:hover{background:rgba(56,232,255,.16);border-color:var(--cyan)}
+  .p-pill.done{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.5);color:#86efac}
+  .p-pill .del{opacity:.5;font-size:11px;margin-left:2px}
+  .p-pill .del:hover{opacity:1;color:var(--pink)}
+
+  /* Lap / Finish records */
+  .laps{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .lap{
+    background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:11px;
+    padding:10px 12px; display:flex; flex-direction:column; gap:6px;
+  }
+  .lap.win{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.08)}
+  .lap.wrong{border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.06)}
+  .lap-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .lap-rank{font-family:var(--mono);font-weight:800;color:var(--gold);min-width:26px}
+  .lap-name{font-weight:700;font-size:14.5px;flex:1}
+  .lap-time{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
+  .lap-diff{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .lap-check{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .lap-check input{width:128px;padding:4px 8px;font-family:var(--mono);font-size:14px}
+  .judge-btn{padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);cursor:pointer;font-size:12px;font-weight:700}
+  .judge-btn.ok.on{background:rgba(74,222,128,.22);border-color:var(--green);color:#86efac}
+  .judge-btn.bad.on{background:rgba(251,113,133,.22);border-color:var(--pink);color:#fda4af}
+  .digit-diff{font-family:var(--mono);font-size:13px;padding:4px 8px;border-radius:7px;background:rgba(0,0,0,.35)}
+  .digit-diff .d-ok{color:var(--green)}
+  .digit-diff .d-bad{color:var(--pink);text-decoration:underline;font-weight:800}
+
+  /* Scoreboard & History */
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:860px){ .bottom-grid{grid-template-columns:1fr} }
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left}
+  th{color:var(--muted);font-size:12px;font-weight:600}
+  td.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 0}
+  .kbd{font-family:var(--mono);font-size:11.5px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+  .custom-bar{display:none;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .custom-bar.on{display:flex}
+  .custom-bar input{width:92px;text-align:center;font-family:var(--mono);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>🧮 竖式乘法大挑战</h1>
+      <span class="tag">3位数 × 3位数 · 多人计时比赛 · 分步查错</span>
+    </div>
+    <div class="top-actions">
+      <select id="selType" title="题型选择">
+        <option value="3x3" selected>3位数 × 3位数（标准）</option>
+        <option value="3x3z">3位数 × 3位数（含中间0进阶）</option>
+        <option value="3x2">3位数 × 2位数（热身）</option>
+        <option value="2x2">2位数 × 2位数（启蒙）</option>
+      </select>
+      <button class="btn" id="btnCustom">✏️ 自定义出题</button>
+      <button class="btn" id="btnSound">🔊 提示音</button>
+      <a class="btn" href="index.html">⌨️ 返回打字游戏</a>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- 左侧：算式区 & 分步核对 -->
+    <div class="card">
+      <div class="card-title">
+        <b>📝 本轮算式</b>
+        <div style="display:flex;gap:8px">
+          <button class="btn primary sm" id="btnNew">🎲 随机出题 (N)</button>
+          <button class="btn gold sm" id="btnReveal">🔍 对答案 · 看步骤</button>
+        </div>
+      </div>
+
+      <div class="custom-bar" id="customBar">
+        <input type="number" id="inA" min="10" max="999" placeholder="如 347">
+        <span style="color:var(--gold);font-weight:800">×</span>
+        <input type="number" id="inB" min="10" max="999" placeholder="如 268">
+        <button class="btn primary sm" id="btnApplyCustom">设为当前题目</button>
+      </div>
+
+      <div class="stage">
+        <div class="round-badge" id="roundBadge">第 1 题</div>
+        <div class="mode-badge" id="stageState">等待作答</div>
+        <div class="eq-inline" id="eqInline">347 × 268 = <b>?</b></div>
+
+        <!-- 竖式渲染容器 -->
+        <div class="vmath-wrap" id="vmath"></div>
+
+        <div id="hiddenNotice" class="hidden-note">
+          🙈 出题中已隐藏计算步骤，算完后点击「🔍 对答案 · 看步骤」逐行核对！
+        </div>
+
+        <!-- 分步控制栏（核对答案后显示） -->
+        <div class="step-controls" id="stepControls" style="display:none">
+          <button class="btn sm" id="btnStepPrev">⬅ 上一步</button>
+          <button class="btn primary sm" id="btnStepNext">➡ 下一步 (Enter)</button>
+          <button class="btn green sm" id="btnStepAll">📋 展开全部步骤</button>
+          <button class="btn sm" id="btnHideAns">🙈 重新隐藏答案</button>
+        </div>
+
+        <!-- 当前步骤逐位进位明细 -->
+        <div class="step-detail" id="stepDetail" style="display:none"></div>
+      </div>
+
+      <div style="font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+        <span>快捷键：<span class="kbd">Space</span> 开始/记一笔 · <span class="kbd">S</span> 暂停/停止 · <span class="kbd">Enter</span> 对答案/下一步 · <span class="kbd">N</span> 换新题</span>
+        <span>提示：点竖式任意一行可查看该步逐位进位明细</span>
+      </div>
+    </div>
+
+    <!-- 右侧：多人计时器 & 成绩记录 -->
+    <div class="card">
+      <div class="card-title">
+        <b>⏱️ 多人比赛计时器</b>
+        <span style="font-size:12px;color:var(--muted)">支持多次停止 / 分批完赛</span>
+      </div>
+
+      <div class="clock-box">
+        <div class="clock-time" id="clockDisplay">00:00.00</div>
+        <div class="clock-sub" id="clockSub">准备好纸笔，点击「开始计时」或按空格键</div>
+        <div class="clock-btns">
+          <button class="btn primary" id="btnStartPause">▶ 开始计时</button>
+          <button class="btn gold" id="btnLap" disabled>🏁 记一笔（某人完成）</button>
+          <button class="btn danger" id="btnStop" disabled>⏹ 全部停止</button>
+          <button class="btn sm" id="btnResetClock">↺ 清零</button>
+        </div>
+      </div>
+
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">
+        参赛选手（计时中<b>直接点名字</b>即可记录该选手用时，可多人依次停止）：
+      </div>
+      <div class="players-bar" id="playersBar"></div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <input type="text" id="newPlayerName" placeholder="添加选手名，如：小明" style="flex:1">
+        <button class="btn sm" id="btnAddPlayer">＋ 添加选手</button>
+      </div>
+
+      <div class="card-title" style="margin-bottom:6px">
+        <b>🏁 本轮完成记录（可核对正误）</b>
+        <button class="btn sm green" id="btnSaveRound" disabled>💾 结算计入总榜</button>
+      </div>
+      <div class="laps" id="lapsList">
+        <div class="empty">开始计时后，每有一位完成就点「🏁 记一笔」或直接点选手名字</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部：总排行榜 & 历史记录 -->
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-title">
+        <b>🏆 家庭速算总排行榜</b>
+        <button class="btn sm danger" id="btnClearBoard">清空总榜</button>
+      </div>
+      <div id="boardWrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <b>📜 本次比赛历史题目</b>
+        <span id="histCount" style="font-size:12px;color:var(--muted)">0 题</span>
+      </div>
+      <div id="histWrap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------- 简易提示音
+const Sfx = (() => {
+  let ctx = null, on = true;
+  function init(){ if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)(); }
+  function beep(freq, dur=.09, type='sine', vol=.2, delay=0){
+    if(!on) return; init();
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+.02);
+  }
+  return {
+    toggle(){ on = !on; return on; },
+    start(){ beep(523,.08,'triangle',.22); beep(784,.12,'triangle',.22,.08); },
+    lap(){ beep(880,.07,'sine',.2); beep(1175,.11,'sine',.18,.07); },
+    stop(){ beep(440,.12,'triangle',.2); beep(330,.16,'triangle',.18,.1); },
+    step(){ beep(660,.06,'sine',.14); },
+    win(){ [523,659,784,1046].forEach((f,i)=>beep(f,.14,'triangle',.2,i*.07)); }
+  };
+})();
+
+// ---------------------------------------------------------- 核心：竖式乘法分步引擎
+function solveMultiplication(a, b) {
+  const sa = String(a), sb = String(b);
+  const ans = a * b;
+  const sAns = String(ans);
+  const steps = []; // 每个乘数位（从个位到高位）对应一步
+
+  const placeNames = ['个位', '十位', '百位', '千位'];
+  for (let i = 0; i < sb.length; i++) {
+    const digit = Number(sb[sb.length - 1 - i]);
+    const partial = a * digit;
+    const shifted = partial * Math.pow(10, i);
+
+    // 逐位计算进位明细（从被乘数个位向左）
+    const micros = [];
+    const carries = []; // carries[k] = 写入第 k 位(从右0)后向左边产生的进位
+    let carry = 0;
+    if (digit === 0) {
+      micros.push({
+        label: '跳过/占位',
+        expr: `${a} × 0 = 0`,
+        write: '0',
+        carryOut: 0,
+        note: `${placeNames[i]}是 0，这一行乘积为 0（注意下一行要再向左错一位）`
+      });
+    } else {
+      for (let j = 0; j < sa.length; j++) {
+        const da = Number(sa[sa.length - 1 - j]);
+        const prod = da * digit + carry;
+        const isLast = (j === sa.length - 1);
+        const w = isLast ? prod : (prod % 10);
+        const nextCarry = isLast ? 0 : Math.floor(prod / 10);
+        carries.push(nextCarry);
+        micros.push({
+          label: `${placeNames[j]}`,
+          expr: carry ? `${da} × ${digit} + ${carry}(进位) = ${prod}` : `${da} × ${digit} = ${prod}`,
+          write: String(w),
+          carryOut: nextCarry,
+          note: isLast ? `最高位直接写 ${w}` : (nextCarry ? `本位写 ${w}，向前进 ${nextCarry}` : `本位写 ${w}，无进位`)
+        });
+        carry = nextCarry;
+      }
+    }
+    steps.push({
+      shift: i,
+      place: placeNames[i] || `第${i+1}位`,
+      digit,
+      partial,
+      shifted,
+      micros,
+      carries
+    });
+  }
+
+  // 最后一步：竖式逐列相加的进位明细
+  const maxCols = sAns.length;
+  const addCarries = new Array(maxCols).fill(0); // addCarries[colFromRight] = 传入该列的进位
+  const addMicros = [];
+  let c = 0;
+  const colNames = ['个位', '十位', '百位', '千位', '万位', '十万位', '百万位'];
+  for (let col = 0; col < maxCols; col++) {
+    addCarries[col] = c;
+    const terms = [];
+    let sum = c;
+    for (const st of steps) {
+      const sShift = String(st.shifted);
+      if (col < st.shift) continue;
+      const idx = sShift.length - 1 - col;
+      if (idx >= 0) {
+        const d = Number(sShift[idx]);
+        terms.push(d);
+        sum += d;
+      }
+    }
+    const isLast = (col === maxCols - 1);
+    const w = isLast ? sum : (sum % 10);
+    const nextC = isLast ? 0 : Math.floor(sum / 10);
+    const exprParts = terms.map(String);
+    if (c) exprParts.push(`${c}(进位)`);
+    addMicros.push({
+      label: colNames[col] || `第${col+1}位`,
+      expr: `${exprParts.join(' + ') || '0'} = ${sum}`,
+      write: String(w),
+      carryOut: nextC,
+      note: nextC ? `写 ${w}，向前进 ${nextC}` : `写 ${w}`
+    });
+    c = nextC;
+  }
+
+  return { a, b, ans, sAns, steps, addCarries, addMicros, totalSteps: steps.length + 1 };
+}
+
+// ---------------------------------------------------------- 状态 & 本地持久化
+const LS_KEY = 'wordstrike_math_comp_v1';
+let state = {
+  players: ['爸爸', '小朋友A', '小朋友B'],
+  board: {},   // name -> { wins, correct, rounds, totalCorrectMs }
+  history: [], // [{ a, b, ans, laps: [{name, ms, ok, given}] }]
+  roundNo: 1
+};
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+  if (saved && Array.isArray(saved.players)) state = Object.assign(state, saved);
+} catch(e){}
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+let prob = null;          // solveMultiplication(a, b)
+let revealed = false;     // 是否进入对答案模式
+let stepShown = 0;        // 0 = 未展开, 1..steps.length = 部分积, totalSteps = 含最终加法
+let activeDetail = 0;     // 当前选中查看逐位明细的步骤 (1..totalSteps)
+
+// 计时器状态
+let clockRunning = false;
+let clockElapsed = 0;     // ms
+let clockStartTs = 0;
+let clockRaf = null;
+let laps = [];            // [{ id, name, ms, ok: null|true|false, given: '' }]
+let roundSaved = false;
+
+function fmtTime(ms) {
+  const totalCs = Math.floor(ms / 10);
+  const cs = totalCs % 100;
+  const totalS = Math.floor(totalCs / 100);
+  const s = totalS % 60;
+  const m = Math.floor(totalS / 60);
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+}
+
+// ---------------------------------------------------------- 出题
+function randInt(min, max){ return min + Math.floor(Math.random() * (max - min + 1)); }
+function genNonZeroEnd(min, max){
+  let n;
+  do { n = randInt(min, max); } while (n % 10 === 0);
+  return n;
+}
+function newProblem(customA, customB) {
+  let a = customA, b = customB;
+  if (!a || !b) {
+    const t = $('selType').value;
+    if (t === '3x3') { a = genNonZeroEnd(112, 989); b = genNonZeroEnd(112, 989); }
+    else if (t === '3x3z') {
+      a = genNonZeroEnd(102, 998);
+      b = randInt(1, 9) * 100 + randInt(1, 9); // 中间含 0，如 307
+    }
+    else if (t === '3x2') { a = genNonZeroEnd(112, 989); b = genNonZeroEnd(12, 98); }
+    else { a = genNonZeroEnd(12, 98); b = genNonZeroEnd(12, 98); }
+  }
+  prob = solveMultiplication(a, b);
+  revealed = false;
+  stepShown = 0;
+  activeDetail = 0;
+  resetClock();
+  laps = [];
+  roundSaved = false;
+  renderAll();
+}
+
+// ---------------------------------------------------------- 竖式渲染
+function renderVMath() {
+  const cols = Math.max(prob.sAns.length, String(prob.a).length + 1, String(prob.b).length + 1);
+  const sa = String(prob.a), sb = String(prob.b);
+  let html = '';
+
+  const padCells = (n, cls='') => Array.from({length: Math.max(0, n)}, () => `<div class="vcell ${cls}"></div>`).join('');
+  const makeTag = (txt, cls) => revealed ? `<span class="vtag ${cls}">${txt}</span>` : '';
+
+  // 被乘数行
+  html += `<div class="vrow">${padCells(cols - sa.length)}${sa.split('').map(d=>`<div class="vcell">${d}</div>`).join('')}${makeTag('被乘数','')}</div>`;
+  // 乘数行
+  html += `<div class="vrow bar">${padCells(cols - sb.length - 1)}<div class="vcell op">×</div>${sb.split('').map(d=>`<div class="vcell">${d}</div>`).join('')}${makeTag('乘数','')}</div>`;
+
+  if (revealed) {
+    // 各个部分积步骤
+    for (let i = 0; i < prob.steps.length; i++) {
+      if (stepShown < i + 1) break;
+      const st = prob.steps[i];
+      const sp = st.digit === 0 ? '0'.repeat(sa.length) : String(st.partial);
+      const shiftPads = Array.from({length: st.shift}, () => `<div class="vcell pad">0</div>`).join('');
+      const leftPads = padCells(cols - sp.length - st.shift);
+      const cls = `s${(i % 3) + 1}`;
+      const isHl = (activeDetail === i + 1);
+      html += `<div class="vrow step-row ${cls} ${isHl?'hl':''}" data-step="${i+1}" title="点击查看第 ${i+1} 步逐位进位明细">` +
+              `${leftPads}${sp.split('').map(d=>`<div class="vcell">${d}</div>`).join('')}${shiftPads}` +
+              `<span class="vtag t${(i%3)+1}">第${i+1}步 ×${st.digit}</span></div>`;
+    }
+
+    // 最终加法答案
+    if (stepShown >= prob.totalSteps) {
+      // 竖式加法进位小字行
+      const carryCells = [];
+      for (let col = cols - 1; col >= 0; col--) {
+        const cv = (col < prob.addCarries.length && prob.addCarries[col] > 0) ? prob.addCarries[col] : '';
+        carryCells.push(`<div class="vcell carry-add">${cv ? `⁺${cv}` : ''}</div>`);
+      }
+      html += `<div class="vrow bar" style="margin-top:-2px">${carryCells.join('')}<span class="vtag" style="color:var(--gold)">加法进位</span></div>`;
+      const isHl = (activeDetail === prob.totalSteps);
+      html += `<div class="vrow step-row ans ${isHl?'hl':''}" data-step="${prob.totalSteps}" title="点击查看最后一步逐列相加明细">` +
+              `${padCells(cols - prob.sAns.length)}${prob.sAns.split('').map(d=>`<div class="vcell">${d}</div>`).join('')}` +
+              `<span class="vtag ta">最终答案</span></div>`;
+    }
+  }
+
+  $('vmath').innerHTML = html;
+  $('vmath').querySelectorAll('.step-row').forEach(el => {
+    el.onclick = () => { activeDetail = Number(el.dataset.step); renderVMath(); renderDetail(); };
+  });
+
+  // 顶部横式 & 状态
+  $('roundBadge').textContent = `第 ${state.roundNo} 题`;
+  $('eqInline').innerHTML = `${prob.a} × ${prob.b} = <b>${(revealed && stepShown >= prob.totalSteps) ? prob.ans.toLocaleString() : '?'}</b>`;
+  $('stageState').textContent = revealed ? (stepShown >= prob.totalSteps ? '已揭晓全部步骤' : `对答案中 (${stepShown}/${prob.totalSteps})`) : (clockRunning ? '计时作答中...' : '等待作答');
+  $('hiddenNotice').style.display = revealed ? 'none' : '';
+  $('stepControls').style.display = revealed ? 'flex' : 'none';
+  $('btnStepPrev').disabled = stepShown <= 1;
+  $('btnStepNext').disabled = stepShown >= prob.totalSteps;
+}
+
+function renderDetail() {
+  const box = $('stepDetail');
+  if (!revealed || activeDetail <= 0) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  if (activeDetail <= prob.steps.length) {
+    const st = prob.steps[activeDetail - 1];
+    const title = `第 ${activeDetail} 步详解：${prob.a} × ${st.digit}（乘数${st.place}）= ${st.partial}` + (st.shift > 0 ? `，末尾错 ${st.shift} 位 → ${st.shifted}` : '');
+    box.innerHTML = `<h3><span>${title}</span><span style="font-size:12px;color:var(--muted)">从右往左逐位相乘</span></h3>` +
+      `<div class="micro-list">${st.micros.map(m =>
+        `<div class="micro-item"><span class="idx">${m.label}</span><code>${m.expr}</code>` +
+        `<span class="write-pill">写 ${m.write}</span>` +
+        (m.carryOut ? `<span class="carry-pill">进 ${m.carryOut}</span>` : '') +
+        `<span style="color:var(--muted);font-size:12.5px">${m.note}</span></div>`
+      ).join('')}</div>`;
+  } else {
+    box.innerHTML = `<h3><span>第 ${prob.totalSteps} 步详解：各层结果对齐相加 = ${prob.ans}</span><span style="font-size:12px;color:var(--muted)">从个位往左逐列相加</span></h3>` +
+      `<div class="micro-list">${prob.addMicros.map(m =>
+        `<div class="micro-item"><span class="idx">${m.label}</span><code>${m.expr}</code>` +
+        `<span class="write-pill">写 ${m.write}</span>` +
+        (m.carryOut ? `<span class="carry-pill">进 ${m.carryOut}</span>` : '') +
+        `</div>`
+      ).join('')}</div>`;
+  }
+}
+
+// ---------------------------------------------------------- 计时器与多人记录
+function tickClock() {
+  if (!clockRunning) return;
+  const now = performance.now();
+  const total = clockElapsed + (now - clockStartTs);
+  $('clockDisplay').textContent = fmtTime(total);
+  clockRaf = requestAnimationFrame(tickClock);
+}
+function currentClockMs(){ return clockRunning ? clockElapsed + (performance.now() - clockStartTs) : clockElapsed; }
+
+function startOrPauseClock() {
+  if (!clockRunning) {
+    clockRunning = true;
+    clockStartTs = performance.now();
+    $('clockDisplay').className = 'clock-time running';
+    $('btnStartPause').textContent = '⏸ 暂停计时';
+    $('btnLap').disabled = false;
+    $('btnStop').disabled = false;
+    $('clockSub').textContent = '计时中！谁算完了就点「🏁 记一笔」或直接点名字（可多人依次记录）';
+    Sfx.start();
+    tickClock();
+  } else {
+    clockElapsed += performance.now() - clockStartTs;
+    clockRunning = false;
+    cancelAnimationFrame(clockRaf);
+    $('clockDisplay').textContent = fmtTime(clockElapsed);
+    $('clockDisplay').className = 'clock-time paused';
+    $('btnStartPause').textContent = '▶ 继续计时';
+    $('clockSub').textContent = '已暂停，可继续计时或直接核对答案';
+    Sfx.stop();
+  }
+  renderVMath();
+}
+
+function stopClockAll() {
+  if (clockRunning) {
+    clockElapsed += performance.now() - clockStartTs;
+    clockRunning = false;
+    cancelAnimationFrame(clockRaf);
+  }
+  $('clockDisplay').textContent = fmtTime(clockElapsed);
+  $('clockDisplay').className = 'clock-time';
+  $('btnStartPause').textContent = '▶ 继续计时';
+  $('btnLap').disabled = true;
+  $('btnStop').disabled = true;
+  $('clockSub').textContent = `本轮计时已停止（总耗时 ${fmtTime(clockElapsed)}），现在可以点击「🔍 对答案」啦！`;
+  Sfx.stop();
+  renderVMath();
+}
+
+function resetClock() {
+  clockRunning = false;
+  clockElapsed = 0;
+  cancelAnimationFrame(clockRaf);
+  $('clockDisplay').textContent = '00:00.00';
+  $('clockDisplay').className = 'clock-time';
+  $('btnStartPause').textContent = '▶ 开始计时';
+  $('btnLap').disabled = true;
+  $('btnStop').disabled = true;
+  $('clockSub').textContent = '准备好纸笔，点击「开始计时」或按空格键';
+}
+
+function recordLap(playerName) {
+  const ms = currentClockMs();
+  if (ms <= 0 && !clockRunning) return;
+  // 若未指定选手名，自动挑下一位还没记录的选手
+  let name = playerName;
+  if (!name) {
+    const doneNames = new Set(laps.map(l => l.name));
+    name = state.players.find(p => !doneNames.has(p)) || `选手 ${laps.length + 1}`;
+  }
+  laps.push({ id: Date.now() + Math.random(), name, ms, ok: null, given: '' });
+  Sfx.lap();
+  renderPlayers();
+  renderLaps();
+  // 如果所有预设选手都已完成，提示可以停止计时
+  const doneSet = new Set(laps.map(l => l.name));
+  if (state.players.length > 0 && state.players.every(p => doneSet.has(p))) {
+    stopClockAll();
+  }
+}
+
+function diffDigitsHTML(givenStr, correctStr) {
+  const g = givenStr.replace(/\s+/g, '');
+  if (!g) return '';
+  if (g === correctStr) return `<span class="digit-diff"><span class="d-ok">✅ 完全正确！</span></span>`;
+  // 从右对齐逐位标红不同位
+  const maxL = Math.max(g.length, correctStr.length);
+  const gp = g.padStart(maxL, ' ');
+  const cp = correctStr.padStart(maxL, ' ');
+  let out = '';
+  for (let i = 0; i < maxL; i++) {
+    if (gp[i] === ' ') continue;
+    out += (gp[i] === cp[i]) ? `<span class="d-ok">${gp[i]}</span>` : `<span class="d-bad">${gp[i]}</span>`;
+  }
+  return `<span class="digit-diff" title="标红位与正确答案不一致">你写: ${out} ${g.length !== correctStr.length ? `(位数差${g.length - correctStr.length})` : ''}</span>`;
+}
+
+function renderPlayers() {
+  const doneSet = new Set(laps.map(l => l.name));
+  $('playersBar').innerHTML = state.players.map((p, idx) =>
+    `<span class="p-pill ${doneSet.has(p)?'done':''}" data-p="${p}" title="计时中点击立即记录「${p}」的用时">` +
+    `${doneSet.has(p)?'✓ ':''}${p}<span class="del" data-del="${idx}" title="移除选手">✕</span></span>`
+  ).join('');
+  $('playersBar').querySelectorAll('.p-pill').forEach(el => {
+    el.onclick = e => {
+      if (e.target.dataset.del !== undefined) {
+        state.players.splice(Number(e.target.dataset.del), 1);
+        saveState(); renderPlayers(); return;
+      }
+      if (!clockRunning && clockElapsed === 0) startOrPauseClock();
+      else recordLap(el.dataset.p);
+    };
+  });
+}
+
+function renderLaps() {
+  const wrap = $('lapsList');
+  $('btnSaveRound').disabled = laps.length === 0 || roundSaved;
+  $('btnSaveRound').textContent = roundSaved ? '✅ 已计入总榜' : '💾 结算计入总榜';
+  if (!laps.length) {
+    wrap.innerHTML = `<div class="empty">开始计时后，每有一位完成就点「🏁 记一笔」或直接点选手名字</div>`;
+    return;
+  }
+  const bestOk = laps.filter(l => l.ok === true).sort((a,b) => a.ms - b.ms)[0];
+  const firstMs = laps[0].ms;
+  wrap.innerHTML = laps.map((l, i) => {
+    const isWin = bestOk && bestOk.id === l.id;
+    const delta = i === 0 ? '率先完成' : `+${((l.ms - firstMs)/1000).toFixed(2)}s`;
+    return `<div class="lap ${isWin?'win':(l.ok===false?'wrong':'')}">
+      <div class="lap-top">
+        <span class="lap-rank">#${i+1}${isWin?' 👑':''}</span>
+        <span class="lap-name">${l.name}</span>
+        <span class="lap-diff">${delta}</span>
+        <span class="lap-time">${fmtTime(l.ms)}</span>
+      </div>
+      <div class="lap-check">
+        <input type="text" inputmode="numeric" placeholder="填TA算的答案" value="${l.given}" data-ans="${l.id}">
+        <button class="judge-btn ok ${l.ok===true?'on':''}" data-ok="${l.id}">✅ 算对</button>
+        <button class="judge-btn bad ${l.ok===false?'on':''}" data-bad="${l.id}">❌ 算错</button>
+        ${revealed && l.given ? diffDigitsHTML(l.given, prob.sAns) : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('input[data-ans]').forEach(inp => {
+    inp.oninput = () => {
+      const lap = laps.find(x => String(x.id) === inp.dataset.ans);
+      if (!lap) return;
+      lap.given = inp.value.replace(/[^\d]/g, '');
+      if (revealed && lap.given) {
+        lap.ok = (lap.given === prob.sAns);
+        renderLaps();
+      }
+    };
+  });
+  wrap.querySelectorAll('button[data-ok]').forEach(b => {
+    b.onclick = () => { const l = laps.find(x => String(x.id) === b.dataset.ok); if(l){ l.ok = (l.ok === true ? null : true); renderLaps(); } };
+  });
+  wrap.querySelectorAll('button[data-bad]').forEach(b => {
+    b.onclick = () => { const l = laps.find(x => String(x.id) === b.dataset.bad); if(l){ l.ok = (l.ok === false ? null : false); renderLaps(); } };
+  });
+}
+
+function saveCurrentRound() {
+  if (!laps.length || roundSaved) return;
+  // 若有填了答案的自动判分
+  laps.forEach(l => { if (l.ok === null && l.given) l.ok = (l.given === prob.sAns); });
+  const winner = laps.filter(l => l.ok === true).sort((a,b) => a.ms - b.ms)[0];
+  for (const l of laps) {
+    const rec = state.board[l.name] || { wins:0, correct:0, rounds:0, totalCorrectMs:0 };
+    rec.rounds++;
+    if (l.ok === true) { rec.correct++; rec.totalCorrectMs += l.ms; }
+    if (winner && winner.id === l.id) rec.wins++;
+    state.board[l.name] = rec;
+  }
+  state.history.unshift({
+    no: state.roundNo, a: prob.a, b: prob.b, ans: prob.ans,
+    laps: laps.map(l => ({ name:l.name, ms:l.ms, ok:l.ok, given:l.given }))
+  });
+  if (state.history.length > 30) state.history.length = 30;
+  state.roundNo++;
+  roundSaved = true;
+  saveState();
+  Sfx.win();
+  renderLaps();
+  renderBoard();
+  renderHistory();
+}
+
+function renderBoard() {
+  const rows = Object.entries(state.board).sort((a,b) =>
+    b[1].wins - a[1].wins || b[1].correct - a[1].correct ||
+    ((a[1].correct ? a[1].totalCorrectMs/a[1].correct : 1e9) - (b[1].correct ? b[1].totalCorrectMs/b[1].correct : 1e9))
+  );
+  if (!rows.length) {
+    $('boardWrap').innerHTML = '<div class="empty">完成一轮并点击「💾 结算计入总榜」后显示排名</div>';
+    return;
+  }
+  $('boardWrap').innerHTML = `<table><thead><tr><th>排名</th><th>选手</th><th>冠军次数</th><th>正确/总题</th><th>答对均时</th></tr></thead><tbody>` +
+    rows.map(([name, r], i) => {
+      const avg = r.correct ? fmtTime(r.totalCorrectMs / r.correct) : '—';
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}`;
+      return `<tr><td>${medal}</td><td><b>${name}</b></td><td class="mono" style="color:var(--gold)">${r.wins}</td>` +
+             `<td class="mono" style="color:var(--green)">${r.correct}/${r.rounds}</td><td class="mono">${avg}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+}
+
+function renderHistory() {
+  $('histCount').textContent = `${state.history.length} 题`;
+  if (!state.history.length) {
+    $('histWrap').innerHTML = '<div class="empty">暂无历史记录</div>';
+    return;
+  }
+  $('histWrap').innerHTML = `<table><thead><tr><th>题号</th><th>算式 = 答案</th><th>成绩</th></tr></thead><tbody>` +
+    state.history.slice(0, 10).map(h => {
+      const sum = h.laps.map(l => `${l.name} ${fmtTime(l.ms)}${l.ok===true?'✅':(l.ok===false?'❌':'')}`).join(' · ');
+      return `<tr><td class="mono">#${h.no}</td><td class="mono">${h.a}×${h.b}=<b>${h.ans}</b></td><td style="font-size:12px;color:var(--muted)">${sum}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+}
+
+function renderAll() {
+  renderVMath();
+  renderDetail();
+  renderPlayers();
+  renderLaps();
+  renderBoard();
+  renderHistory();
+}
+
+// ---------------------------------------------------------- 事件绑定
+$('btnNew').onclick = () => newProblem();
+$('selType').onchange = () => newProblem();
+$('btnCustom').onclick = () => { $('customBar').classList.toggle('on'); if($('customBar').classList.contains('on')) $('inA').focus(); };
+$('btnApplyCustom').onclick = () => {
+  const a = Number($('inA').value), b = Number($('inB').value);
+  if (a >= 10 && a <= 999 && b >= 10 && b <= 999) {
+    $('customBar').classList.remove('on');
+    newProblem(a, b);
+  } else {
+    alert('请输入 10 ~ 999 之间的整数');
+  }
+};
+$('btnSound').onclick = () => { const on = Sfx.toggle(); $('btnSound').textContent = on ? '🔊 提示音' : '🔇 静音'; };
+
+$('btnReveal').onclick = () => {
+  if (clockRunning) stopClockAll();
+  if (!revealed) {
+    revealed = true;
+    stepShown = 1;
+    activeDetail = 1;
+    // 自动判分已填写的答案
+    laps.forEach(l => { if (l.given) l.ok = (l.given === prob.sAns); });
+    Sfx.step();
+    renderVMath(); renderDetail(); renderLaps();
+  } else if (stepShown < prob.totalSteps) {
+    stepShown++; activeDetail = stepShown;
+    Sfx.step();
+    renderVMath(); renderDetail();
+  }
+};
+$('btnStepPrev').onclick = () => { if (stepShown > 1) { stepShown--; activeDetail = stepShown; Sfx.step(); renderVMath(); renderDetail(); } };
+$('btnStepNext').onclick = () => { if (stepShown < prob.totalSteps) { stepShown++; activeDetail = stepShown; Sfx.step(); renderVMath(); renderDetail(); } };
+$('btnStepAll').onclick = () => { stepShown = prob.totalSteps; activeDetail = prob.totalSteps; Sfx.step(); renderVMath(); renderDetail(); };
+$('btnHideAns').onclick = () => { revealed = false; stepShown = 0; activeDetail = 0; renderVMath(); renderDetail(); renderLaps(); };
+
+$('btnStartPause').onclick = startOrPauseClock;
+$('btnLap').onclick = () => recordLap();
+$('btnStop').onclick = stopClockAll;
+$('btnResetClock').onclick = () => { resetClock(); laps = []; roundSaved = false; renderPlayers(); renderLaps(); };
+$('btnSaveRound').onclick = saveCurrentRound;
+
+$('btnAddPlayer').onclick = () => {
+  const name = $('newPlayerName').value.trim();
+  if (!name) return;
+  if (!state.players.includes(name)) state.players.push(name);
+  $('newPlayerName').value = '';
+  saveState(); renderPlayers();
+};
+$('newPlayerName').onkeydown = e => { if (e.key === 'Enter') $('btnAddPlayer').click(); };
+
+$('btnClearBoard').onclick = () => {
+  if (!confirm('确定要清空家庭总排行榜和历史记录吗？')) return;
+  state.board = {}; state.history = []; state.roundNo = 1;
+  saveState(); renderBoard(); renderHistory(); renderVMath();
+};
+
+addEventListener('keydown', e => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!clockRunning && clockElapsed === 0) startOrPauseClock();
+    else if (clockRunning) recordLap();
+    else startOrPauseClock();
+  } else if (e.key === 's' || e.key === 'S') {
+    if (clockRunning) startOrPauseClock();
+  } else if (e.key === 'n' || e.key === 'N') {
+    newProblem();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    $('btnReveal').click();
+  }
+});
+
+newProblem();
+</script>
+</body>
+</html>
