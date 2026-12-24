@@ -3,4 +3,5 @@ __pycache__/
 python/build/
 python/dist/
 python/*.spec
+c/wordstrike
 .DS_Store
