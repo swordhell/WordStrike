@@ -1,8 +1,8 @@
 /* =====================================================================
-   自然码双拼训练用的汉字 / 词语数据
+   双拼训练（小鹤双拼 / 自然码）用的汉字 / 词语数据
    格式：每个条目 = 汉字 + 拼音（数字声调，1~4，轻声 5，ü 写作 v），用空格分隔。
    例：  中zhong1     绿lv4     中国zhong1guo2     图书馆tu2shu1guan3
-   想加自己的字词，直接往字符串里追加即可，双拼编码由游戏自动生成。
+   想加自己的字词，直接往字符串里追加即可，双拼编码由游戏按当前方案自动生成。
    ===================================================================== */
 window.HANZI_DATA = {
 
@@ -29,12 +29,13 @@ window.HANZI_DATA = {
 辣la4 咸xian2 香xiang1 臭chou4 轻qing1 重zhong4 远yuan3 近jin4 宽kuan1 窄zhai3 厚hou4 薄bao2 深shen1 浅qian3 圆yuan2
 尖jian1 直zhi2 弯wan1 爷ye2 奶nai3 爸ba4 妈ma1 哥ge1 姐jie3 弟di4 妹mei4 叔shu1 姑gu1 舅jiu4 婆po2
 孩hai2 朋peng2 友you3 师shi1 医yi1 官guan1 兵bing1 农nong2 商shang1 客ke4 站zhan4 坐zuo4 听ting1 写xie3 读du2
+鹤he4 迎ying2 软ruan3 约yue1 娃wa2 怂song3 恿yong3 痴chi1 追zhui1 待dai4 滨bin1 撇pie3 航hang2
 `,
 
   // ---------- 常用词语（两字 / 三字） ----------
   words: `
 中国zhong1guo2 学习xue2xi2 电脑dian4nao3 键盘jian4pan2 打字da3zi4 汉语han4yu3 拼音pin1yin1 双拼shuang1pin1
-自然zi4ran2 输入shu1ru4 方法fang1fa3 练习lian4xi2 时间shi2jian1 朋友peng2you3 老师lao3shi1 学生xue2sheng1
+小鹤xiao3he4 自然zi4ran2 输入shu1ru4 方法fang1fa3 练习lian4xi2 时间shi2jian1 朋友peng2you3 老师lao3shi1 学生xue2sheng1
 工作gong1zuo4 生活sheng1huo2 世界shi4jie4 你好ni3hao3 谢谢xie4xie5 再见zai4jian4 今天jin1tian1 明天ming2tian1
 昨天zuo2tian1 早上zao3shang5 晚上wan3shang5 高兴gao1xing4 美丽mei3li4 强大qiang2da4 光明guang1ming2 春天chun1tian1
 冬天dong1tian1 东西dong1xi5 红色hong2se4 黄色huang2se4 蓝色lan2se4 绿色lv4se4 女儿nv3er2 男人nan2ren2

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WordStrike · 单词打击 / 指法 / 自然码训练</title>
+<title>WordStrike · 单词打击 / 指法 / 双拼训练</title>
 <style>
   :root{
     --neon:#38f2ff; --neon2:#ff3cac; --gold:#ffd166; --bg:#05070f;
@@ -32,6 +32,7 @@
   #typed::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--neon)}
   @keyframes blink{50%{opacity:0}}
   body.kb #typed{bottom:218px}
+  body.kb.zrm.has-kj #typed{bottom:244px}
 
   /* ---------- 虚拟键盘 + 手型提示 ---------- */
   #kbWrap{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);display:none;align-items:flex-end;gap:16px;z-index:5;pointer-events:none}
@@ -119,11 +120,27 @@
   .lesson .s .off{color:rgba(255,255,255,.15)}
   .optbox{display:none}.optbox.on{display:block}
 
-  /* zrm reference table */
-  .zrmtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;margin:8px 0;text-align:left}
-  .zrmtab div{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.5}
-  .zrmtab b{font-family:Consolas,monospace;font-size:18px;color:var(--neon);margin-right:6px}
+  /* zrm reference & scheme switcher */
+  .scheme-bar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+  .scheme-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:rgba(232,246,255,.78);padding:5px 14px;border-radius:999px;font-size:13px;cursor:pointer;transition:all .18s;font-family:inherit}
+  .scheme-btn:hover{background:rgba(56,242,255,.12);color:#fff}
+  .scheme-btn.on{border-color:var(--gold);background:rgba(255,209,102,.16);color:var(--gold);font-weight:700;box-shadow:0 0 14px rgba(255,209,102,.25)}
+  .koujue-box{background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.32);border-radius:12px;padding:12px 16px;margin:8px 0 12px;text-align:center}
+  .koujue-box .kj-title{font-size:11px;letter-spacing:.22em;color:rgba(255,209,102,.75);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .koujue-box .kj-poem{font-size:16px;font-weight:700;line-height:1.8;color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.35);white-space:pre-line}
+  .koujue-box .kj-act{font-size:11px;color:var(--neon);cursor:pointer;background:none;border:none;font-family:inherit;letter-spacing:.05em}
+  .koujue-box .kj-act:hover{text-decoration:underline}
+  .kj-edit-wrap{display:none;margin-top:8px;text-align:left}
+  .kj-edit-wrap.on{display:block}
+  .kj-edit-wrap textarea{height:76px;font-size:13px}
+  #kbKoujue{display:none;font-size:11.5px;letter-spacing:.12em;color:rgba(255,209,102,.85);text-align:center;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px;white-space:nowrap}
+  body.zrm.has-kj #kbKoujue{display:block}
+  .zrmtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0;text-align:left}
+  .zrmtab div{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.5;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+  .zrmtab .kl{display:flex;align-items:baseline;min-width:0}
+  .zrmtab b{font-family:Consolas,monospace;font-size:17px;color:var(--neon);margin-right:6px}
   .zrmtab i{font-style:normal;color:rgba(232,246,255,.85)}
+  .zrmtab .kj{color:var(--gold);font-weight:700;font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -153,6 +170,7 @@
 <div id="tools">
   <button class="btn" id="btnPause">⏸ 暂停 (ESC)</button>
   <button class="btn" id="btnKb">⌨️ 键盘</button>
+  <button class="btn" id="btnRefGame" style="display:none">📖 键位/口诀</button>
   <button class="btn" id="btnBank">📚 词库</button>
   <button class="btn" id="btnSound">🔊 音效</button>
 </div>
@@ -166,7 +184,7 @@
     <div class="modes">
       <div class="mode on" data-m="classic"><b>⚔️ 单词打击</b><small>英文单词从天而降<br>敲出它们并记住释义</small></div>
       <div class="mode" data-m="letter"><b>⌨️ 字母指法</b><small>基准键 → 上下排 → 全键盘<br>手指提示，练出盲打</small></div>
-      <div class="mode" data-m="zrm"><b>🀄 自然码双拼</b><small>韵母 · 声母 · 汉字 · 词语<br>看字打码，键位提示</small></div>
+      <div class="mode" data-m="zrm"><b>🀄 双拼训练</b><small>小鹤双拼 · 自然码<br>口诀 · 韵母 · 汉字 · 词语</small></div>
     </div>
 
     <div class="optbox on" id="optClassic">
@@ -178,9 +196,13 @@
       </div>
     </div>
     <div class="optbox" id="optLesson">
+      <div class="scheme-bar" id="zrmRefRow" style="display:none">
+        <button class="scheme-btn on" data-sc="xiaohe">🕊️ 小鹤双拼</button>
+        <button class="scheme-btn" data-sc="zrm">🌿 自然码双拼</button>
+        <button class="btn" id="btnZrmRef" style="padding:5px 14px;font-size:12.5px">📖 键位表 &amp; 口诀</button>
+      </div>
       <p class="help" id="lessonHelp"></p>
       <div class="lessons" id="lessonGrid"></div>
-      <div class="row" id="zrmRefRow" style="display:none"><button class="btn" id="btnZrmRef">📖 自然码键位表</button></div>
     </div>
 
     <div class="row" style="margin-top:6px">
@@ -252,14 +274,28 @@
   </div>
 </div>
 
-<!-- zrm reference -->
+<!-- zrm / shuangpin reference -->
 <div class="overlay hidden" id="zrmScreen">
   <div class="card" style="text-align:left">
-    <h2>📖 自然码双拼 键位表</h2>
-    <div class="small">双拼 = 每个汉字只打两键：<b>第一键 = 声母</b>，<b>第二键 = 韵母</b>。声母除 <b>zh→V、ch→I、sh→U</b> 外与全拼相同。韵母按下表：</div>
+    <h2 id="zrmRefTitle">📖 小鹤双拼 键位表 &amp; 口诀</h2>
+    <div class="koujue-box" id="koujueBox">
+      <div class="kj-title">
+        <span>✨ 记忆口诀（打字时也会显示在屏幕键盘上方）</span>
+        <span><button class="kj-act" id="btnKjEdit">✏️ 自定义口诀</button></span>
+      </div>
+      <div class="kj-poem" id="kjPoem"></div>
+      <div class="kj-edit-wrap" id="kjEditWrap">
+        <textarea id="kjInput" placeholder="粘贴或输入你的双拼口诀（每行一句）"></textarea>
+        <div class="row" style="justify-content:flex-end;margin:6px 0 0">
+          <button class="btn" id="btnKjReset" style="padding:5px 12px;font-size:12px">恢复默认</button>
+          <button class="btn" id="btnKjSave" style="padding:5px 14px;font-size:12px">保存口诀</button>
+        </div>
+      </div>
+    </div>
+    <div class="small">双拼 = 每个汉字只打两键：<b>第一键 = 声母</b>，<b>第二键 = 韵母</b>。声母除 <b>zh→V、ch→I、sh→U</b> 外与全拼相同。韵母按下表（金色字为口诀助记字）：</div>
     <div class="zrmtab" id="zrmTable"></div>
     <div class="small"><b>零声母</b>（a o e ai ei ao ou an en ang eng er 开头的字）：两个字母的直接打（爱=ai、安=an、二=er），一个字母的打两遍（啊=aa、哦=oo、饿=ee），三个字母的打首字母 + 韵母键（昂=ah、鞥=eg）。</div>
-    <div class="small">例：中=vs（zh+ong） 国=go（g+uo） 学=xt（x+üe） 天=tm（t+ian） 光=gd（g+uang） 女=nv（n+ü） 六=lq（l+iu）</div>
+    <div class="small" id="zrmExamples"></div>
     <div class="row" style="margin-top:14px"><button class="btn primary" id="btnZrmClose">知道了</button></div>
   </div>
 </div>
@@ -354,38 +390,92 @@ const Bank = (() => {
   return { load, parseText, saveCustom, use, get names(){return Object.keys(banks)}, get current(){return current}, get words(){return banks[current]||[]}, get isCustom(){ try{return !!JSON.parse(localStorage.getItem(LS)||'{}')[current]}catch(e){return false} } };
 })();
 
-// ---------------------------------------------------------- ZRM 自然码
+// ---------------------------------------------------------- SP 双拼引擎（小鹤双拼 & 自然码）
 // @zrm-start
-const ZRM = {
-  initials: { zh:'v', ch:'i', sh:'u' },
-  finals: { a:'a',o:'o',e:'e',i:'i',u:'u',v:'v', ai:'l',ei:'z',ao:'k',ou:'b',an:'j',en:'f',ang:'h',eng:'g',ong:'s',er:'r',
-            ia:'w',ua:'w',ie:'x',uo:'o',ue:'t',ve:'t',iu:'q',ui:'v',iao:'c',ian:'m',uan:'r',in:'n',un:'p',iang:'d',uang:'d',ing:'y',iong:'s',uai:'y' },
-  zero:   { a:'aa',o:'oo',e:'ee',ai:'ai',ei:'ei',ao:'ao',ou:'ou',an:'an',en:'en',ang:'ah',eng:'eg',er:'er' },
-  // 韵母表：韵母、键、例字、例字拼音
-  FINALS: [
-    ['iu','q','六','liu4'],['ia','w','家','jia1'],['ua','w','花','hua1'],['e','e','的','de5'],['uan','r','关','guan1'],['er','r','二','er4'],
-    ['ue','t','月','yue4'],['ve','t','略','lve4'],['ing','y','明','ming2'],['uai','y','快','kuai4'],['u','u','书','shu1'],['i','i','一','yi1'],
-    ['o','o','波','bo1'],['uo','o','国','guo2'],['un','p','春','chun1'],
-    ['a','a','大','da4'],['ong','s','中','zhong1'],['iong','s','熊','xiong2'],['iang','d','想','xiang3'],['uang','d','光','guang1'],
-    ['en','f','人','ren2'],['eng','g','生','sheng1'],['ang','h','上','shang4'],['an','j','三','san1'],['ao','k','好','hao3'],['ai','l','来','lai2'],
-    ['ei','z','北','bei3'],['ie','x','谢','xie4'],['iao','c','小','xiao3'],['v','v','女','nv3'],['ui','v','水','shui3'],['ou','b','走','zou3'],['in','n','心','xin1'],['ian','m','天','tian1']
-  ],
-  ZERO_EX: { a:['啊','a1'],o:['哦','o2'],e:['饿','e4'],ai:['爱','ai4'],ei:['诶','ei1'],ao:['熬','ao2'],ou:['欧','ou1'],an:['安','an1'],en:['恩','en1'],ang:['昂','ang2'],eng:['鞥','eng1'],er:['二','er4'] },
-  // 把一个无声调拼音音节编码成两键，如 zhong → vs；无法识别返回 null
-  encode(py){
+const SCHEMES = {
+  xiaohe: {
+    id: 'xiaohe',
+    name: '小鹤双拼',
+    initials: { zh:'v', ch:'i', sh:'u' },
+    finals: {
+      a:'a', o:'o', e:'e', i:'i', u:'u', v:'v',
+      iu:'q', ei:'w', uan:'r', ue:'t', ve:'t', un:'y', uo:'o', ie:'p',
+      ong:'s', iong:'s', ai:'d', en:'f', eng:'g', ang:'h', an:'j', uai:'k', ing:'k', iang:'l', uang:'l',
+      ou:'z', ia:'x', ua:'x', ao:'c', ui:'v', in:'b', iao:'n', ian:'m'
+    },
+    zero: { a:'aa',o:'oo',e:'ee',ai:'ai',ei:'ei',ao:'ao',ou:'ou',an:'an',en:'en',ang:'ah',eng:'eg',er:'er' },
+    FINALS: [
+      ['iu','q','秋','qiu1'],['ei','w','为','wei4'],['e','e','鹅','e2'],['uan','r','软','ruan3'],
+      ['ue','t','约','yue1'],['ve','t','略','lve4'],['un','y','云','yun2'],['u','u','书','shu1'],
+      ['i','i','痴','chi1'],['o','o','哦','o2'],['uo','o','国','guo2'],['ie','p','撇','pie3'],
+      ['a','a','啊','a1'],['ong','s','怂','song3'],['iong','s','恿','yong3'],['ai','d','待','dai4'],
+      ['en','f','分','fen1'],['eng','g','更','geng4'],['ang','h','航','hang2'],['an','j','安','an1'],
+      ['uai','k','快','kuai4'],['ing','k','迎','ying2'],['iang','l','两','liang3'],['uang','l','光','guang1'],
+      ['ou','z','走','zou3'],['ia','x','夏','xia4'],['ua','x','花','hua1'],['ao','c','草','cao3'],
+      ['v','v','女','nv3'],['ui','v','追','zhui1'],['in','b','滨','bin1'],['iao','n','鸟','niao3'],['ian','m','面','mian4']
+    ],
+    // 每键对应的口诀助记字
+    MNEMONIC_KEY: {
+      q:'秋', w:'为', e:'鹅', r:'软', t:'特约', y:'云', u:'书', i:'痴', o:'哦', p:'撇',
+      a:'啊', s:'怂恿', d:'待', f:'分', g:'更', h:'航', j:'见/安', k:'快迎', l:'两王',
+      z:'走', x:'夏娃', c:'草', v:'追/鱼', b:'滨', n:'鸟', m:'面'
+    },
+    koujue: '快迎两王软草走，特约秋云为见面；\n夏娃怂恿书痴追，更待滨鸟分撇航。',
+    koujueWords: '快迎kuai4ying2 两王liang3wang2 软草走ruan3cao3zou3 特约te4yue1 秋云qiu1yun2 见面jian4mian4 夏娃xia4wa2 怂恿song3yong3 书痴追shu1chi1zhui1 更待geng4dai4 滨鸟bin1niao3 分撇航fen1pie3hang2 小鹤xiao3he4 双拼shuang1pin1',
+    examples: '例：小鹤=xnhe（x+iao, h+e） 双拼=ulpb（sh+uang, p+in） 中国=vsgo（zh+ong, g+uo） 学习=xtxi（x+ue, x+i） 春天=iytm（ch+un, t+ian） 光明=glmk（g+uang, m+ing）'
+  },
+  zrm: {
+    id: 'zrm',
+    name: '自然码双拼',
+    initials: { zh:'v', ch:'i', sh:'u' },
+    finals: {
+      a:'a', o:'o', e:'e', i:'i', u:'u', v:'v',
+      ai:'l', ei:'z', ao:'k', ou:'b', an:'j', en:'f', ang:'h', eng:'g', ong:'s', er:'r',
+      ia:'w', ua:'w', ie:'x', uo:'o', ue:'t', ve:'t', iu:'q', ui:'v', iao:'c', ian:'m', uan:'r', in:'n', un:'p', iang:'d', uang:'d', ing:'y', iong:'s', uai:'y'
+    },
+    zero: { a:'aa',o:'oo',e:'ee',ai:'ai',ei:'ei',ao:'ao',ou:'ou',an:'an',en:'en',ang:'ah',eng:'eg',er:'er' },
+    FINALS: [
+      ['iu','q','六','liu4'],['ia','w','家','jia1'],['ua','w','花','hua1'],['e','e','的','de5'],['uan','r','关','guan1'],['er','r','二','er4'],
+      ['ue','t','月','yue4'],['ve','t','略','lve4'],['ing','y','明','ming2'],['uai','y','快','kuai4'],['u','u','书','shu1'],['i','i','一','yi1'],
+      ['o','o','波','bo1'],['uo','o','国','guo2'],['un','p','春','chun1'],
+      ['a','a','大','da4'],['ong','s','中','zhong1'],['iong','s','熊','xiong2'],['iang','d','想','xiang3'],['uang','d','光','guang1'],
+      ['en','f','人','ren2'],['eng','g','生','sheng1'],['ang','h','上','shang4'],['an','j','三','san1'],['ao','k','好','hao3'],['ai','l','来','lai2'],
+      ['ei','z','北','bei3'],['ie','x','谢','xie4'],['iao','c','小','xiao3'],['v','v','女','nv3'],['ui','v','水','shui3'],['ou','b','走','zou3'],['in','n','心','xin1'],['ian','m','天','tian1']
+    ],
+    MNEMONIC_KEY: {},
+    koujue: 'Q秋W家花R关二，T月Y明快P春；\nS中熊D想光F人G生H上J三K好L来；\nZ北X谢C小V女水B走N心M天。',
+    koujueWords: '',
+    examples: '例：中=vs（zh+ong） 国=go（g+uo） 学=xt（x+üe） 天=tm（t+ian） 光=gd（g+uang） 女=nv（n+ü） 六=lq（l+iu）'
+  }
+};
+const ZERO_EX = { a:['啊','a1'],o:['哦','o2'],e:['饿','e4'],ai:['爱','ai4'],ei:['诶','ei1'],ao:['熬','ao2'],ou:['欧','ou1'],an:['安','an1'],en:['恩','en1'],ang:['昂','ang2'],eng:['鞥','eng1'],er:['二','er4'] };
+
+const SP = {
+  schemeId: 'xiaohe',
+  get cur(){ return SCHEMES[this.schemeId] || SCHEMES.xiaohe; },
+  encode(py, sc=this.cur){
     py = py.toLowerCase().replace(/ü/g,'v').replace(/[^a-z]/g,'');
     let ini='', fin=py;
     if(/^(zh|ch|sh)/.test(py)){ ini=py.slice(0,2); fin=py.slice(2); }
     else if(/^[bpmfdtnlgkhjqxrzcsyw]/.test(py)){ ini=py[0]; fin=py.slice(1); }
-    if(!ini) return this.zero[fin]||null;
-    const fk = this.finals[fin]; if(!fk) return null;
-    return (this.initials[ini]||ini)+fk;
+    if(!ini) return sc.zero[fin]||null;
+    const fk = sc.finals[fin]; if(!fk) return null;
+    return (sc.initials[ini]||ini)+fk;
   },
-  // 每个键上应显示的韵母标签（用于虚拟键盘键帽）
-  keyLabel(k){
-    const f = this.FINALS.filter(x=>x[1]===k).map(x=>x[0]==='v'?'ü':x[0]==='ve'?'üe':x[0]);
-    const ini = Object.keys(this.initials).find(i=>this.initials[i]===k);
+  keyLabel(k, sc=this.cur){
+    const f = sc.FINALS.filter(x=>x[1]===k).map(x=>x[0]==='v'?'ü':x[0]==='ve'?'üe':x[0]);
+    const ini = Object.keys(sc.initials).find(i=>sc.initials[i]===k);
     return (ini?[ini]:[]).concat(f).join(' ');
+  },
+  keyMnemonic(k, sc=this.cur){ return (sc.MNEMONIC_KEY && sc.MNEMONIC_KEY[k]) || ''; },
+  getKoujue(id=this.schemeId){
+    try{ const c=JSON.parse(localStorage.getItem('wordstrike_koujue')||'{}'); if(c[id]) return c[id]; }catch(e){}
+    return (SCHEMES[id]||SCHEMES.xiaohe).koujue || '';
+  },
+  saveKoujue(text, id=this.schemeId){
+    let c={}; try{ c=JSON.parse(localStorage.getItem('wordstrike_koujue')||'{}'); }catch(e){}
+    if(text && text.trim()) c[id]=text.trim(); else delete c[id];
+    localStorage.setItem('wordstrike_koujue', JSON.stringify(c));
   }
 };
 // 拼音数字声调 → 带调拼音：zhong1 → zhōng
@@ -400,13 +490,13 @@ function toneMark(s){
   return py.slice(0,idx)+marks[py[idx]][t-1]+py.slice(idx+1);
 }
 // 解析 hanzi.js 的紧凑格式 "中国zhong1guo2" → {hz, sylls, py, code}
-function parseHanzi(str){
+function parseHanzi(str, sc){
   const out = [];
   for(const tok of String(str||'').trim().split(/\s+/)){
     const m = tok.match(/^([^a-z0-9]+)([a-z0-9]+)$/i); if(!m) continue;
     const sylls = m[2].match(/[a-z]+[1-5]?/g)||[];
     if(sylls.length!==m[1].length) { console.warn('拼音与字数不匹配：',tok); continue; }
-    const codes = sylls.map(s=>ZRM.encode(s.replace(/[1-5]/,'')));
+    const codes = sylls.map(s=>SP.encode(s.replace(/[1-5]/,''), sc));
     if(codes.some(c=>!c)) { console.warn('无法编码：',tok); continue; }
     out.push({ hz:m[1], sylls, py:sylls.map(toneMark).join(' '), code:codes.join('') });
   }
@@ -421,16 +511,55 @@ const FINGER_COLOR = {lp:'#ff3cac',lr:'#c77dff',lm:'#7cff6b',li:'#38f2ff',ri:'#f
 const HOME_KEYS = 'asdfjkl';
 
 // ---------------------------------------------------------- Lessons
-const HANZI = parseHanzi((window.HANZI_DATA||{}).chars), HANZI_WORDS = parseHanzi((window.HANZI_DATA||{}).words);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const genPool = chars => () => { const c = pick(chars); return {code:c, display:c, sub:''}; };
 const genCombo = (chars,min,max) => () => { const n = min+Math.floor(Math.random()*(max-min+1)); let s=''; for(let i=0;i<n;i++) s+=pick(chars); return {code:s, display:s, sub:''}; };
-const genFinals = keys => { const list = ZRM.FINALS.filter(f=>keys.includes(f[1])); return () => { const f = pick(list); return {code:f[1], display:f[0]==='v'?'ü':f[0]==='ve'?'üe':f[0], sub:`${f[2]} ${toneMark(f[3])}`, kind:'final'}; }; };
+const genFinals = (sc, keys, withKj=false) => {
+  const list = sc.FINALS.filter(f=>keys.includes(f[1]));
+  return () => {
+    const f = pick(list);
+    const kj = withKj && sc.MNEMONIC_KEY[f[1]] ? ` · 口诀「${sc.MNEMONIC_KEY[f[1]]}」` : '';
+    return {code:f[1], display:f[0]==='v'?'ü':f[0]==='ve'?'üe':f[0], sub:`${f[2]} ${toneMark(f[3])}${kj}`, kind:'final'};
+  };
+};
 const genHanzi = list => () => { const h = pick(list); return {code:h.code, display:h.hz, sub:h.py}; };
-const genZero = () => () => { const fin = pick(Object.keys(ZRM.zero)); const ex = ZRM.ZERO_EX[fin]; return {code:ZRM.zero[fin], display:fin, sub:`${ex[0]} ${toneMark(ex[1])} · 零声母`, kind:'final'}; };
+const genZero = sc => () => { const fin = pick(Object.keys(sc.zero)); const ex = ZERO_EX[fin]; return {code:sc.zero[fin], display:fin, sub:`${ex[0]} ${toneMark(ex[1])} · 零声母`, kind:'final'}; };
 const genMix = gens => () => pick(gens)();
-const ZH_CH_SH = HANZI.filter(h=>/^(zh|ch|sh)/.test(h.sylls[0]));
-const NOT_ZCS = HANZI.filter(h=>/^[zcs][^h]/.test(h.sylls[0]));
+
+function buildSpLessons(sc){
+  const hz = parseHanzi((window.HANZI_DATA||{}).chars, sc);
+  const words = parseHanzi((window.HANZI_DATA||{}).words, sc);
+  const zhChSh = hz.filter(h=>/^(zh|ch|sh)/.test(h.sylls[0]));
+  const notZcs = hz.filter(h=>/^[zcs][^h]/.test(h.sylls[0]));
+  const allKeys = 'qwertyuiopasdfghjklzxcvbnm';
+  if(sc.id === 'xiaohe'){
+    const kjWords = parseHanzi(sc.koujueWords, sc);
+    return [
+      {id:'xh0', name:'📜 口诀助记 · 韵母', desc:'边看口诀字边记 26 键韵母', gen:genFinals(sc, allKeys, true), count:36},
+      {id:'xh1', name:'韵母 · 上排', desc:'iu ei e uan üe un u i o uo ie', gen:genFinals(sc,'qwertyuiop',true), count:40},
+      {id:'xh2', name:'韵母 · 中排', desc:'a ong iong ai en eng ang an uai ing iang uang', gen:genFinals(sc,'asdfghjkl',true), count:40},
+      {id:'xh3', name:'韵母 · 下排', desc:'ou ia ua ao ü ui in iao ian', gen:genFinals(sc,'zxcvbnm',true), count:35},
+      {id:'xh4', name:'韵母 · 全部', desc:'全部 33 个韵母混合', gen:genFinals(sc, allKeys, false), count:50},
+      {id:'xh5', name:'声母 zh ch sh', desc:'zh→V ch→I sh→U（含 z c s 对照）', gen:genMix([genHanzi(zhChSh),genHanzi(zhChSh),genHanzi(notZcs)]), count:40},
+      {id:'xh6', name:'零声母', desc:'aa oo ee ai an ah eg er…', gen:genZero(sc), count:30},
+      {id:'xh7', name:'📜 口诀词语连打', desc:'快迎 两王 软草走 特约 秋云 见面…', gen:genHanzi(kjWords), count:36},
+      {id:'xh8', name:'常用汉字', desc:'看字打小鹤双拼 · 两键一字', gen:genHanzi(hz), count:50},
+      {id:'xh9', name:'常用词语', desc:'两字 / 三字词连打', gen:genHanzi(words), count:40},
+      {id:'xh10', name:'综合挑战', desc:'韵母 + 汉字 + 词语', gen:genMix([genFinals(sc,allKeys,false),genHanzi(hz),genHanzi(words)]), count:60},
+    ];
+  }
+  return [
+    {id:'z1', name:'韵母 · 上排', desc:'iu ia ua e uan er üe ing uai u i o uo un', gen:genFinals(sc,'qwertyuiop'), count:40},
+    {id:'z2', name:'韵母 · 中排', desc:'a ong iong iang uang en eng ang an ao ai', gen:genFinals(sc,'asdfghjkl'), count:40},
+    {id:'z3', name:'韵母 · 下排', desc:'ei ie iao ü ui ou in ian', gen:genFinals(sc,'zxcvbnm'), count:35},
+    {id:'z4', name:'韵母 · 全部', desc:'34 个韵母混合', gen:genFinals(sc,allKeys), count:50},
+    {id:'z5', name:'声母 zh ch sh', desc:'zh→V ch→I sh→U（含 z c s 对照）', gen:genMix([genHanzi(zhChSh),genHanzi(zhChSh),genHanzi(notZcs)]), count:40},
+    {id:'z6', name:'零声母', desc:'aa oo ee ai an ah eg er…', gen:genZero(sc), count:30},
+    {id:'z7', name:'常用汉字', desc:'看字打双拼 · 两键一字', gen:genHanzi(hz), count:50},
+    {id:'z8', name:'常用词语', desc:'两字 / 三字词连打', gen:genHanzi(words), count:40},
+    {id:'z9', name:'综合挑战', desc:'韵母 + 汉字 + 词语', gen:genMix([genFinals(sc,allKeys),genHanzi(hz),genHanzi(words)]), count:60},
+  ];
+}
 
 const LESSONS = {
   letter: [
@@ -445,22 +574,16 @@ const LESSONS = {
     {id:'l9', name:'基准键组合', desc:'asdf / jkl 2~4 连打', gen:genCombo('asdfghjkl',2,4), count:30},
     {id:'l10', name:'全键盘组合', desc:'2~5 个字母连打', gen:genCombo('abcdefghijklmnopqrstuvwxyz',2,5), count:40},
   ],
-  zrm: [
-    {id:'z1', name:'韵母 · 上排', desc:'iu ia ua e uan er üe ing uai u i o uo un', gen:genFinals('qwertyuiop'), count:40},
-    {id:'z2', name:'韵母 · 中排', desc:'a ong iong iang uang en eng ang an ao ai', gen:genFinals('asdfghjkl'), count:40},
-    {id:'z3', name:'韵母 · 下排', desc:'ei ie iao ü ui ou in ian', gen:genFinals('zxcvbnm'), count:35},
-    {id:'z4', name:'韵母 · 全部', desc:'34 个韵母混合', gen:genFinals('qwertyuiopasdfghjklzxcvbnm'), count:50},
-    {id:'z5', name:'声母 zh ch sh', desc:'zh→V ch→I sh→U（含 z c s 对照）', gen:genMix([genHanzi(ZH_CH_SH),genHanzi(ZH_CH_SH),genHanzi(NOT_ZCS)]), count:40},
-    {id:'z6', name:'零声母', desc:'aa oo ee ai an ah eg er…', gen:genZero(), count:30},
-    {id:'z7', name:'常用汉字', desc:'看字打双拼 · 两键一字', gen:genHanzi(HANZI), count:50},
-    {id:'z8', name:'常用词语', desc:'两字 / 三字词连打', gen:genHanzi(HANZI_WORDS), count:40},
-    {id:'z9', name:'综合挑战', desc:'韵母 + 汉字 + 词语', gen:genMix([genFinals('qwertyuiopasdfghjklzxcvbnm'),genHanzi(HANZI),genHanzi(HANZI_WORDS)]), count:60},
-  ]
+  xiaohe: buildSpLessons(SCHEMES.xiaohe),
+  zrm: buildSpLessons(SCHEMES.zrm)
 };
-const MODE_HELP = {
-  letter:'字母落下时按下对应的键。屏幕键盘会<b>放大闪烁</b>目标键并高亮该用的<b>手指</b>（颜色 = 手指）。<br>基准键位：左手 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>，右手 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>，食指放在有凸点的 F / J 上，打完回到基准键。',
-  zrm:'自然码双拼：每个汉字只打两键（声母键 + 韵母键）。韵母课只需按<b>一个键</b>，汉字/词语课按完整编码。<br>屏幕键盘键帽上标有每个键对应的韵母，提示气泡会告诉你下一键是什么、用哪根手指。'
-};
+function currentLessonList(mode=Prefs.mode){ return mode==='zrm' ? LESSONS[Prefs.scheme||'xiaohe'] : LESSONS[mode]; }
+function modeHelpHTML(mode){
+  if(mode==='letter') return '字母落下时按下对应的键。屏幕键盘会<b>放大闪烁</b>目标键并高亮该用的<b>手指</b>（颜色 = 手指）。<br>基准键位：左手 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>，右手 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>，食指放在有凸点的 F / J 上，打完回到基准键。';
+  const sc = SP.cur;
+  const kj = SP.getKoujue(sc.id).replace(/\n+/g,'　');
+  return `<b>${sc.name}</b>：每个汉字只打两键（声母键 + 韵母键）。韵母课按<b>一键</b>，汉字/词语课按完整编码。<br><span style="color:var(--gold)">✨ 口诀：${kj}</span>`;
+}
 
 // ---------------------------------------------------------- Stats（跨局保存）
 const Stats = (() => {
@@ -494,13 +617,21 @@ const KB = (() => {
     return s;
   }
   function build(){
-    const kb = document.getElementById('kb'); kb.innerHTML='';
+    const kb = document.getElementById('kb'); kb.innerHTML='<div id="kbKoujue"></div>';
     for(const r of ROWS){ const row=document.createElement('div'); row.className='krow';
       for(const k of r){ const el=document.createElement('div'); el.className='key'+(HOME_KEYS.includes(k)?' home':''); el.dataset.k=k; el.style.setProperty('--fc',FINGER_COLOR[FINGER[k]]);
-        el.innerHTML=`<span class="main">${k.toUpperCase()}</span><span class="zrm">${ZRM.keyLabel(k)}</span>`; row.appendChild(el); keyEls[k]=el; }
+        el.innerHTML=`<span class="main">${k.toUpperCase()}</span><span class="zrm">${SP.keyLabel(k)}</span>`; row.appendChild(el); keyEls[k]=el; }
       kb.appendChild(row); }
     document.getElementById('handL').innerHTML=handSVG('l'); document.getElementById('handR').innerHTML=handSVG('r');
     document.querySelectorAll('.hand .fg[data-f]').forEach(e=>fingerEls[e.dataset.f]=e);
+    refreshLabels();
+  }
+  function refreshLabels(){
+    for(const k in keyEls){ const z=keyEls[k].querySelector('.zrm'); if(z) z.textContent=SP.keyLabel(k); }
+    const kj = SP.getKoujue().replace(/\n+/g,'　');
+    const el = document.getElementById('kbKoujue');
+    if(el) el.textContent = kj ? '✨ '+kj : '';
+    document.body.classList.toggle('has-kj', !!kj);
   }
   function fingerEl(f){ if(!f) return null; const side=f[0], idx={p:4,r:3,m:2,i:1}[f[1]]; return fingerEls[side+idx]; }
   function placeCallout(){
@@ -519,7 +650,7 @@ const KB = (() => {
     document.getElementById('handL').style.setProperty('--fc',FINGER_COLOR[fg]); document.getElementById('handR').style.setProperty('--fc',FINGER_COLOR[fg]);
     c.querySelector('.k').textContent=key.toUpperCase(); c.querySelector('.k').style.color=FINGER_COLOR[fg];
     let label=FINGER_NAME[fg];
-    if(document.body.classList.contains('zrm')){ const zl=ZRM.keyLabel(key); if(zl) label+=' · '+zl; }
+    if(document.body.classList.contains('zrm')){ const zl=SP.keyLabel(key); const km=SP.keyMnemonic(key); if(zl) label+=' · '+zl+(km?`（${km}）`:''); }
     c.querySelector('.f').textContent=label; c.style.opacity=1; placeCallout();
   }
   function press(k, ok){
@@ -529,7 +660,7 @@ const KB = (() => {
   }
   function show(on){ document.body.classList.toggle('kb',!!on); if(on) setTimeout(placeCallout,220); }
   addEventListener('resize',placeCallout);
-  return { build, setHint, press, show, placeCallout, get visible(){ return document.body.classList.contains('kb'); } };
+  return { build, refreshLabels, setHint, press, show, placeCallout, get visible(){ return document.body.classList.contains('kb'); } };
 })();
 
 // ---------------------------------------------------------- Canvas & FX
@@ -608,12 +739,15 @@ const Game = {
   start(lessonOverride){
     Object.assign(this,{words:[],typed:'',target:null,score:0,lives:5,level:1,combo:0,maxCombo:0,hits:0,misses:0,keys:0,badKeys:0,spawnT:1,time:0,missed:[],usedIdx:[],levelHits:0,correctChars:0,spawned:0,hintKey:null,hintSince:0,hintForce:false,keyStats:{},wrongItems:{},lastCode:''});
     this.mode = Prefs.mode;
-    this.lesson = lessonOverride || (this.mode==='classic' ? null : (LESSONS[this.mode].find(l=>l.id===Prefs.lesson[this.mode]) || LESSONS[this.mode][0]));
+    SP.schemeId = Prefs.scheme || 'xiaohe';
+    const lList = currentLessonList(this.mode), lKey = this.mode==='zrm' ? SP.schemeId : this.mode;
+    this.lesson = lessonOverride || (this.mode==='classic' ? null : (lList.find(l=>l.id===Prefs.lesson[lKey]) || lList[0]));
     this.showMeaning = $('showMeaning').checked;
     this.diff = +$('diffSelect').value; this.hintMode = $('hintSelect').value; this.practice = $('practice').checked;
-    document.body.classList.toggle('zrm', this.mode==='zrm'); KB.show($('showKb').checked);
+    document.body.classList.toggle('zrm', this.mode==='zrm'); KB.refreshLabels(); KB.show($('showKb').checked);
+    $('btnRefGame').style.display = this.mode==='zrm' ? '' : 'none';
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    this.state='play'; UI.show(null); UI.lives(); UI.hud(); UI.typed(); UI.combo(); $('bankName').textContent = this.lesson ? this.lesson.name : Bank.current;
+    this.state='play'; UI.show(null); UI.lives(); UI.hud(); UI.typed(); UI.combo(); $('bankName').textContent = this.lesson ? (this.mode==='zrm'?`${SP.cur.name} · ${this.lesson.name}`:this.lesson.name) : Bank.current;
     Audio_.init(); Audio_.start(); this.lastFrame=performance.now();
   },
   pickWord(){
@@ -744,7 +878,7 @@ const Game = {
   },
   loop(now){
     const dt = Math.min(.05,(now-this.lastFrame)/1000||0); this.lastFrame=now;
-    GY = KB.visible ? H-278 : H-100;
+    GY = KB.visible ? (document.body.classList.contains('zrm') && document.body.classList.contains('has-kj') ? H-304 : H-278) : H-100;
     if(this.state==='play') this.update(dt);
     FX.update(dt); this.draw();
     requestAnimationFrame(t=>this.loop(t));
@@ -753,9 +887,15 @@ const Game = {
 
 // ---------------------------------------------------------- Prefs
 const Prefs = (() => {
-  let p = {mode:'classic', lesson:{letter:'l1',zrm:'z1'}, hint:'delay', kb:{classic:false,letter:true,zrm:true}, practice:false};
-  try{ Object.assign(p, JSON.parse(localStorage.getItem('wordstrike_prefs')||'{}')); }catch(e){}
-  p.save = () => localStorage.setItem('wordstrike_prefs', JSON.stringify({mode:p.mode,lesson:p.lesson,hint:p.hint,kb:p.kb,practice:p.practice}));
+  let p = {mode:'zrm', scheme:'xiaohe', lesson:{letter:'l1',xiaohe:'xh0',zrm:'z1'}, hint:'delay', kb:{classic:false,letter:true,zrm:true}, practice:false};
+  try{
+    const saved = JSON.parse(localStorage.getItem('wordstrike_prefs')||'{}');
+    if(saved.lesson) saved.lesson = Object.assign({}, p.lesson, saved.lesson);
+    Object.assign(p, saved);
+  }catch(e){}
+  if(!SCHEMES[p.scheme]) p.scheme='xiaohe';
+  SP.schemeId = p.scheme;
+  p.save = () => localStorage.setItem('wordstrike_prefs', JSON.stringify({mode:p.mode,scheme:p.scheme,lesson:p.lesson,hint:p.hint,kb:p.kb,practice:p.practice}));
   return p;
 })();
 
@@ -796,10 +936,22 @@ const UI = {
       const list = Object.values(Game.wrongItems);
       ml.innerHTML = list.length?list.map(w=>`<div><b>${w.display}</b><code>${w.code.toUpperCase()}</code>${w.sub?`<span>${w.sub}</span>`:''}</div>`).join(''):'<div style="color:#7cff6b">零失误，完美！</div>';
       $('btnRetryWrong').style.display=list.length?'':'none'; $('btnRetryWrong').textContent=`🔁 只练错的 (${list.length})`;
-      const arr=LESSONS[Game.mode], idx=arr.findIndex(l=>l.id===Game.lesson.id);
+      const arr=currentLessonList(Game.mode), idx=arr.findIndex(l=>l.id===Game.lesson.id);
       $('btnNext').style.display = (complete && idx>=0 && idx<arr.length-1) ? '' : 'none';
     }
     this.show('overScreen');
+  },
+  spRef(){
+    const sc = SP.cur;
+    $('zrmRefTitle').textContent = `📖 ${sc.name} 键位表 & 口诀`;
+    $('kjPoem').textContent = SP.getKoujue(sc.id) || '（暂无口诀，点击右上角可自定义添加）';
+    $('kjInput').value = SP.getKoujue(sc.id);
+    $('kjEditWrap').classList.remove('on');
+    $('zrmTable').innerHTML = 'qwertyuiopasdfghjklzxcvbnm'.split('').map(k=>{
+      const km = SP.keyMnemonic(k, sc);
+      return `<div><span class="kl"><b>${k.toUpperCase()}</b><i>${SP.keyLabel(k,sc)||'—'}</i></span>${km?`<span class="kj">${km}</span>`:''}</div>`;
+    }).join('');
+    $('zrmExamples').textContent = sc.examples;
   },
   banks(){
     const sel = $('bankSelect'); sel.innerHTML = Bank.names.map(n=>`<option ${n===Bank.current?'selected':''}>${n} (${(Bank.isCustom&&n===Bank.current)?'自定义 · ':''}${window.WORD_BANKS&&window.WORD_BANKS[n]?window.WORD_BANKS[n].length:JSON.parse(localStorage.getItem('wordstrike_custom_banks')||'{}')[n]?.length||0} 词)</option>`).join('');
@@ -809,16 +961,21 @@ const UI = {
   },
   menu(){
     const m = Prefs.mode;
+    SP.schemeId = Prefs.scheme || 'xiaohe';
     document.querySelectorAll('.mode').forEach(e=>e.classList.toggle('on',e.dataset.m===m));
     $('optClassic').classList.toggle('on',m==='classic'); $('optLesson').classList.toggle('on',m!=='classic');
-    $('zrmRefRow').style.display = m==='zrm'?'':'none';
+    $('zrmRefRow').style.display = m==='zrm'?'flex':'none';
+    document.querySelectorAll('.scheme-btn').forEach(b=>b.classList.toggle('on',b.dataset.sc===SP.schemeId));
     $('showKb').checked = !!Prefs.kb[m]; $('hintSelect').value=Prefs.hint; $('practice').checked=!!Prefs.practice;
     document.body.classList.toggle('zrm', m==='zrm');
+    KB.refreshLabels();
     if(m!=='classic'){
-      $('lessonHelp').innerHTML=MODE_HELP[m];
-      const cur = Prefs.lesson[m];
-      $('lessonGrid').innerHTML = LESSONS[m].map(l=>{ const st=Stats.lesson(l.id); return `<div class="lesson ${l.id===cur?'on':''}" data-id="${l.id}"><div class="n">${l.name}</div><div class="d">${l.desc}</div><div class="s">${starStr(st?st.stars:0)} <span style="opacity:.6;font-size:11px">${l.count} 题${st&&st.score?` · 最佳 ${st.score}`:''}</span></div></div>`; }).join('');
-      $('lessonGrid').querySelectorAll('.lesson').forEach(e=>e.onclick=()=>{ Prefs.lesson[m]=e.dataset.id; Prefs.save(); UI.menu(); });
+      $('lessonHelp').innerHTML=modeHelpHTML(m);
+      const lKey = m==='zrm' ? SP.schemeId : m;
+      const list = currentLessonList(m);
+      const cur = Prefs.lesson[lKey] || list[0].id;
+      $('lessonGrid').innerHTML = list.map(l=>{ const st=Stats.lesson(l.id); return `<div class="lesson ${l.id===cur?'on':''}" data-id="${l.id}"><div class="n">${l.name}</div><div class="d">${l.desc}</div><div class="s">${starStr(st?st.stars:0)} <span style="opacity:.6;font-size:11px">${l.count} 题${st&&st.score?` · 最佳 ${st.score}`:''}</span></div></div>`; }).join('');
+      $('lessonGrid').querySelectorAll('.lesson').forEach(e=>e.onclick=()=>{ Prefs.lesson[lKey]=e.dataset.id; Prefs.save(); UI.menu(); });
     }
     $('weakHome').innerHTML = '薄弱键位：'+this.weakHTML(null);
     $('btnStart').textContent = m==='classic' ? '开 始 游 戏' : '开 始 训 练';
@@ -826,17 +983,17 @@ const UI = {
 };
 
 // ---------------------------------------------------------- bindings
-Bank.load(); KB.build(); UI.banks(); UI.lives(); UI.menu();
-$('zrmTable').innerHTML = 'qwertyuiopasdfghjklzxcvbnm'.split('').map(k=>`<div><b>${k.toUpperCase()}</b><i>${ZRM.keyLabel(k)||'—'}</i></div>`).join('');
+Bank.load(); KB.build(); UI.banks(); UI.lives(); UI.menu(); UI.spRef();
 document.querySelectorAll('.mode').forEach(e=>e.onclick=()=>{ Prefs.mode=e.dataset.m; Prefs.save(); UI.menu(); });
+document.querySelectorAll('.scheme-btn').forEach(b=>b.onclick=()=>{ Prefs.scheme=b.dataset.sc; SP.schemeId=Prefs.scheme; Prefs.save(); UI.menu(); UI.spRef(); });
 $('hintSelect').onchange=()=>{ Prefs.hint=$('hintSelect').value; Prefs.save(); };
 $('showKb').onchange=()=>{ Prefs.kb[Prefs.mode]=$('showKb').checked; Prefs.save(); };
 $('practice').onchange=()=>{ Prefs.practice=$('practice').checked; Prefs.save(); };
 $('btnStart').onclick=()=>{ Bank.use($('bankSelect').value.replace(/ \(.*$/,'')); Game.start(); };
 $('btnAgain').onclick=()=>Game.start(Game.lesson && !Game.lesson.id ? Game.lesson : null);
 $('btnRetryWrong').onclick=()=>{ const list=Object.values(Game.wrongItems).map(w=>({code:w.code,display:w.display,sub:w.sub,kind:w.kind})); Game.start({name:'🔁 错题重练', gen:()=>Object.assign({},pick(list)), count:Math.max(10,list.length*3)}); };
-$('btnNext').onclick=()=>{ const arr=LESSONS[Game.mode], idx=arr.findIndex(l=>l.id===Game.lesson.id); Prefs.lesson[Game.mode]=arr[idx+1].id; Prefs.save(); Game.start(); };
-$('btnMenu').onclick=$('btnQuit').onclick=()=>{ Game.state='menu'; Game.words=[]; KB.setHint(null,null); UI.banks(); UI.menu(); UI.show('startScreen'); };
+$('btnNext').onclick=()=>{ const arr=currentLessonList(Game.mode), lKey=Game.mode==='zrm'?SP.schemeId:Game.mode, idx=arr.findIndex(l=>l.id===Game.lesson.id); Prefs.lesson[lKey]=arr[idx+1].id; Prefs.save(); Game.start(); };
+$('btnMenu').onclick=$('btnQuit').onclick=()=>{ Game.state='menu'; Game.words=[]; KB.setHint(null,null); $('btnRefGame').style.display='none'; UI.banks(); UI.menu(); UI.show('startScreen'); };
 $('btnPause').onclick=()=>togglePause();
 $('btnResume').onclick=()=>togglePause();
 $('btnKb').onclick=()=>{ KB.show(!KB.visible); if(Game.state==='play'){ Prefs.kb[Game.mode]=KB.visible; Prefs.save(); $('showKb').checked=KB.visible; } };
@@ -844,8 +1001,12 @@ $('btnSound').onclick=()=>{ Audio_.init(); const on=Audio_.toggle(); $('btnSound
 let prevState='menu';
 $('btnBank').onclick=$('btnBank2').onclick=()=>{ if(Game.state==='play') Game.state='pause'; prevState=Game.state; UI.banks(); UI.show('bankScreen'); };
 $('btnBankClose').onclick=()=>{ UI.banks(); if(prevState==='pause'){ UI.show('pauseScreen'); } else UI.show(prevState==='over'?'overScreen':'startScreen'); };
-$('btnZrmRef').onclick=()=>UI.show('zrmScreen');
-$('btnZrmClose').onclick=()=>UI.show('startScreen');
+let refPrev='menu';
+$('btnZrmRef').onclick=$('btnRefGame').onclick=()=>{ if(Game.state==='play') Game.state='pause'; refPrev=Game.state; UI.spRef(); UI.show('zrmScreen'); };
+$('btnZrmClose').onclick=()=>{ if(refPrev==='pause'){ Game.state='play'; Game.lastFrame=performance.now(); UI.show(null); } else UI.show(refPrev==='over'?'overScreen':'startScreen'); };
+$('btnKjEdit').onclick=()=>{ $('kjEditWrap').classList.toggle('on'); if($('kjEditWrap').classList.contains('on')) $('kjInput').focus(); };
+$('btnKjSave').onclick=()=>{ SP.saveKoujue($('kjInput').value); UI.spRef(); KB.refreshLabels(); UI.menu(); };
+$('btnKjReset').onclick=()=>{ SP.saveKoujue(''); UI.spRef(); KB.refreshLabels(); UI.menu(); };
 $('btnBankSave').onclick=()=>{
   const words = Bank.parseText($('bankText').value); const name=$('bankNewName').value.trim()||('自定义词库 '+new Date().toLocaleDateString());
   if(words.length<3){ alert('没有解析到有效单词（至少 3 个）。每行格式：单词 释义'); return; }
