@@ -172,9 +172,21 @@
   }
   .lap.win{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.08)}
   .lap.wrong{border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.06)}
+  .lap.unassigned{border-color:rgba(251,146,60,.55);background:rgba(251,146,60,.07)}
   .lap-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   .lap-rank{font-family:var(--mono);font-weight:800;color:var(--gold);min-width:26px}
-  .lap-name{font-weight:700;font-size:14.5px;flex:1}
+  .lap-name{font-weight:700;font-size:14.5px;flex:1;display:flex;align-items:center;gap:6px}
+  .lap-name select{padding:3px 8px;font-size:13px;border-radius:7px}
+  .lap-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:5px}
+  .lap-del:hover{color:var(--pink);background:rgba(251,113,133,.12)}
+  .assign-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .assign-bar .lbl{font-size:12px;color:var(--orange);font-weight:700}
+  .assign-chip{
+    background:rgba(251,146,60,.16); border:1px solid rgba(251,146,60,.5); color:#fed7aa;
+    padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+  .assign-chip:hover{background:rgba(56,232,255,.22);border-color:var(--cyan);color:#fff}
+  .assign-chip.used{opacity:.45}
   .lap-time{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
   .lap-diff{font-family:var(--mono);font-size:12px;color:var(--muted)}
   .lap-check{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -280,14 +292,14 @@
         <div class="clock-sub" id="clockSub">准备好纸笔，点击「开始计时」或按空格键</div>
         <div class="clock-btns">
           <button class="btn primary" id="btnStartPause">▶ 开始计时</button>
-          <button class="btn gold" id="btnLap" disabled>🏁 记一笔（某人完成）</button>
-          <button class="btn danger" id="btnStop" disabled>⏹ 全部停止</button>
+          <button class="btn gold" id="btnLap" disabled>🏁 记一个时间 (Space)</button>
+          <button class="btn danger" id="btnStop" disabled>⏹ 结束计时</button>
           <button class="btn sm" id="btnResetClock">↺ 清零</button>
         </div>
       </div>
 
       <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">
-        参赛选手（计时中<b>直接点名字</b>即可记录该选手用时，可多人依次停止）：
+        参赛选手名单（先专注计时，<b>停表后再把每个时间关联到对应选手</b>，再填答案）：
       </div>
       <div class="players-bar" id="playersBar"></div>
       <div style="display:flex;gap:6px;margin-bottom:12px">
@@ -296,11 +308,11 @@
       </div>
 
       <div class="card-title" style="margin-bottom:6px">
-        <b>🏁 本轮完成记录（可核对正误）</b>
+        <b>🏁 本轮时间记录 → 关联选手 → 填答案</b>
         <button class="btn sm green" id="btnSaveRound" disabled>💾 结算计入总榜</button>
       </div>
       <div class="laps" id="lapsList">
-        <div class="empty">开始计时后，每有一位完成就点「🏁 记一笔」或直接点选手名字</div>
+        <div class="empty">开始计时后，每有一位算完就按空格或点「🏁 记一个时间」，停表后再关联是谁并填答案</div>
       </div>
     </div>
   </div>
@@ -610,7 +622,7 @@ function startOrPauseClock() {
     $('btnStartPause').textContent = '⏸ 暂停计时';
     $('btnLap').disabled = false;
     $('btnStop').disabled = false;
-    $('clockSub').textContent = '计时中！谁算完了就点「🏁 记一笔」或直接点名字（可多人依次记录）';
+    $('clockSub').textContent = '计时中！谁算完了就按空格或点「🏁 记一个时间」（停表后再关联是谁）';
     Sfx.start();
     tickClock();
   } else {
@@ -620,7 +632,7 @@ function startOrPauseClock() {
     $('clockDisplay').textContent = fmtTime(clockElapsed);
     $('clockDisplay').className = 'clock-time paused';
     $('btnStartPause').textContent = '▶ 继续计时';
-    $('clockSub').textContent = '已暂停，可继续计时或直接核对答案';
+    $('clockSub').textContent = '已暂停，可继续计时，或在下方把已记时间关联给对应选手';
     Sfx.stop();
   }
   renderVMath();
@@ -632,13 +644,19 @@ function stopClockAll() {
     clockRunning = false;
     cancelAnimationFrame(clockRaf);
   }
+  // 如果全程还没点过“记一个时间”，结束计时时自动记下这一笔
+  if (laps.length === 0 && clockElapsed > 0) {
+    laps.push({ id: Date.now() + Math.random(), name: '', ms: clockElapsed, ok: null, given: '' });
+  }
   $('clockDisplay').textContent = fmtTime(clockElapsed);
   $('clockDisplay').className = 'clock-time';
   $('btnStartPause').textContent = '▶ 继续计时';
   $('btnLap').disabled = true;
   $('btnStop').disabled = true;
-  $('clockSub').textContent = `本轮计时已停止（总耗时 ${fmtTime(clockElapsed)}），现在可以点击「🔍 对答案」啦！`;
+  $('clockSub').textContent = `计时已结束（总耗时 ${fmtTime(clockElapsed)}），请在下方选择每个时间属于谁并填写答案！`;
   Sfx.stop();
+  renderPlayers();
+  renderLaps();
   renderVMath();
 }
 
@@ -654,24 +672,14 @@ function resetClock() {
   $('clockSub').textContent = '准备好纸笔，点击「开始计时」或按空格键';
 }
 
-function recordLap(playerName) {
+function recordLap(playerName='') {
   const ms = currentClockMs();
   if (ms <= 0 && !clockRunning) return;
-  // 若未指定选手名，自动挑下一位还没记录的选手
-  let name = playerName;
-  if (!name) {
-    const doneNames = new Set(laps.map(l => l.name));
-    name = state.players.find(p => !doneNames.has(p)) || `选手 ${laps.length + 1}`;
-  }
-  laps.push({ id: Date.now() + Math.random(), name, ms, ok: null, given: '' });
+  // 默认先不绑定选手，停表后再关联是谁（如果明确传入选手名则直接绑定）
+  laps.push({ id: Date.now() + Math.random(), name: playerName || '', ms, ok: null, given: '' });
   Sfx.lap();
   renderPlayers();
   renderLaps();
-  // 如果所有预设选手都已完成，提示可以停止计时
-  const doneSet = new Set(laps.map(l => l.name));
-  if (state.players.length > 0 && state.players.every(p => doneSet.has(p))) {
-    stopClockAll();
-  }
 }
 
 function diffDigitsHTML(givenStr, correctStr) {
@@ -691,19 +699,25 @@ function diffDigitsHTML(givenStr, correctStr) {
 }
 
 function renderPlayers() {
-  const doneSet = new Set(laps.map(l => l.name));
+  const doneSet = new Set(laps.map(l => l.name).filter(Boolean));
   $('playersBar').innerHTML = state.players.map((p, idx) =>
-    `<span class="p-pill ${doneSet.has(p)?'done':''}" data-p="${p}" title="计时中点击立即记录「${p}」的用时">` +
+    `<span class="p-pill ${doneSet.has(p)?'done':''}" data-p="${p}" title="点击可将当前未关联的时间直接归属给「${p}」">` +
     `${doneSet.has(p)?'✓ ':''}${p}<span class="del" data-del="${idx}" title="移除选手">✕</span></span>`
   ).join('');
   $('playersBar').querySelectorAll('.p-pill').forEach(el => {
     el.onclick = e => {
       if (e.target.dataset.del !== undefined) {
         state.players.splice(Number(e.target.dataset.del), 1);
-        saveState(); renderPlayers(); return;
+        saveState(); renderPlayers(); renderLaps(); return;
       }
-      if (!clockRunning && clockElapsed === 0) startOrPauseClock();
-      else recordLap(el.dataset.p);
+      // 如果存在未关联的时间记录，点击选手名直接关联第一条未关联的记录
+      const un = laps.find(l => !l.name);
+      if (un) {
+        un.name = el.dataset.p;
+        renderPlayers(); renderLaps();
+      } else if (clockRunning) {
+        recordLap(el.dataset.p);
+      }
     };
   });
 }
@@ -713,38 +727,83 @@ function renderLaps() {
   $('btnSaveRound').disabled = laps.length === 0 || roundSaved;
   $('btnSaveRound').textContent = roundSaved ? '✅ 已计入总榜' : '💾 结算计入总榜';
   if (!laps.length) {
-    wrap.innerHTML = `<div class="empty">开始计时后，每有一位完成就点「🏁 记一笔」或直接点选手名字</div>`;
+    wrap.innerHTML = `<div class="empty">开始计时后，每有一位算完就按空格或点「🏁 记一个时间」，停表后再关联是谁并填答案</div>`;
     return;
   }
+  const assignedNames = new Set(laps.map(l => l.name).filter(Boolean));
   const bestOk = laps.filter(l => l.ok === true).sort((a,b) => a.ms - b.ms)[0];
   const firstMs = laps[0].ms;
   wrap.innerHTML = laps.map((l, i) => {
     const isWin = bestOk && bestOk.id === l.id;
-    const delta = i === 0 ? '率先完成' : `+${((l.ms - firstMs)/1000).toFixed(2)}s`;
-    return `<div class="lap ${isWin?'win':(l.ok===false?'wrong':'')}">
+    const delta = i === 0 ? '第 1 个完成' : `+${((l.ms - firstMs)/1000).toFixed(2)}s`;
+    const cls = !l.name ? 'unassigned' : (isWin ? 'win' : (l.ok === false ? 'wrong' : ''));
+    const opts = [`<option value="">-- 选择是谁 --</option>`]
+      .concat(state.players.map(p => `<option value="${p}" ${l.name===p?'selected':''}>${p}</option>`))
+      .concat(l.name && !state.players.includes(l.name) ? [`<option value="${l.name}" selected>${l.name}</option>`] : [])
+      .join('');
+    const quickAssign = !l.name ? `<div class="assign-bar"><span class="lbl">👇 这个时间属于谁：</span>${
+      state.players.map(p => `<button class="assign-chip ${assignedNames.has(p)?'used':''}" data-assign="${l.id}" data-p="${p}">${p}</button>`).join('')
+    }</div>` : '';
+    return `<div class="lap ${cls}" data-lap-id="${l.id}">
       <div class="lap-top">
         <span class="lap-rank">#${i+1}${isWin?' 👑':''}</span>
-        <span class="lap-name">${l.name}</span>
+        <span class="lap-name">
+          <select data-sel="${l.id}">${opts}</select>
+        </span>
         <span class="lap-diff">${delta}</span>
         <span class="lap-time">${fmtTime(l.ms)}</span>
+        <button class="lap-del" data-rm="${l.id}" title="删除此条记录">✕</button>
       </div>
+      ${quickAssign}
       <div class="lap-check">
-        <input type="text" inputmode="numeric" placeholder="填TA算的答案" value="${l.given}" data-ans="${l.id}">
+        <input type="text" inputmode="numeric" placeholder="${l.name ? `填「${l.name}」算的答案` : '先选是谁，再填答案'}" value="${l.given}" data-ans="${l.id}">
         <button class="judge-btn ok ${l.ok===true?'on':''}" data-ok="${l.id}">✅ 算对</button>
         <button class="judge-btn bad ${l.ok===false?'on':''}" data-bad="${l.id}">❌ 算错</button>
-        ${revealed && l.given ? diffDigitsHTML(l.given, prob.sAns) : ''}
+        <span class="diff-slot" data-diff="${l.id}">${revealed && l.given ? diffDigitsHTML(l.given, prob.sAns) : ''}</span>
       </div>
     </div>`;
   }).join('');
 
+  wrap.querySelectorAll('button[data-assign]').forEach(b => {
+    b.onclick = () => {
+      const l = laps.find(x => String(x.id) === b.dataset.assign);
+      if (!l) return;
+      l.name = b.dataset.p;
+      renderPlayers(); renderLaps();
+      // 关联完选手后自动聚焦到对应的答案输入框
+      const inp = wrap.querySelector(`input[data-ans="${l.id}"]`);
+      if (inp) inp.focus();
+    };
+  });
+  wrap.querySelectorAll('select[data-sel]').forEach(sel => {
+    sel.onchange = () => {
+      const l = laps.find(x => String(x.id) === sel.dataset.sel);
+      if (!l) return;
+      l.name = sel.value;
+      renderPlayers(); renderLaps();
+    };
+  });
+  wrap.querySelectorAll('button[data-rm]').forEach(b => {
+    b.onclick = () => {
+      laps = laps.filter(x => String(x.id) !== b.dataset.rm);
+      renderPlayers(); renderLaps();
+    };
+  });
   wrap.querySelectorAll('input[data-ans]').forEach(inp => {
     inp.oninput = () => {
       const lap = laps.find(x => String(x.id) === inp.dataset.ans);
       if (!lap) return;
-      lap.given = inp.value.replace(/[^\d]/g, '');
-      if (revealed && lap.given) {
-        lap.ok = (lap.given === prob.sAns);
-        renderLaps();
+      const clean = inp.value.replace(/[^\d]/g, '');
+      if (inp.value !== clean) inp.value = clean;
+      lap.given = clean;
+      if (revealed) {
+        lap.ok = clean ? (clean === prob.sAns) : null;
+        const card = wrap.querySelector(`.lap[data-lap-id="${lap.id}"]`);
+        if (card) {
+          card.querySelector(`button[data-ok="${lap.id}"]`).classList.toggle('on', lap.ok === true);
+          card.querySelector(`button[data-bad="${lap.id}"]`).classList.toggle('on', lap.ok === false);
+          card.querySelector(`.diff-slot[data-diff="${lap.id}"]`).innerHTML = clean ? diffDigitsHTML(clean, prob.sAns) : '';
+        }
       }
     };
   });
@@ -758,6 +817,10 @@ function renderLaps() {
 
 function saveCurrentRound() {
   if (!laps.length || roundSaved) return;
+  if (laps.some(l => !l.name)) {
+    alert('还有时间记录没有关联选手，请先在卡片上选择每个时间属于谁！');
+    return;
+  }
   // 若有填了答案的自动判分
   laps.forEach(l => { if (l.ok === null && l.given) l.ok = (l.given === prob.sAns); });
   const winner = laps.filter(l => l.ok === true).sort((a,b) => a.ms - b.ms)[0];
