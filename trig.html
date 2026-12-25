@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三角函数可视化小课堂 · 亲子互动教学</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#121b2e; --card2:#18243d; --line:rgba(148,185,255,.18);
+    --text:#eef4ff; --muted:#94a8cc;
+    --sin:#fb7185; --cos:#38bdf8; --tan:#4ade80; --gold:#ffd166; --purple:#c084fc;
+    --mono:"JetBrains Mono","SF Mono","Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh; background:radial-gradient(circle at 20% 0%,#162647 0%,var(--bg) 55%);
+    color:var(--text); font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    padding:16px 16px 40px; line-height:1.6;
+  }
+  .wrap{max-width:1160px;margin:0 auto}
+
+  /* Header */
+  .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand h1{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--cos),#fff,var(--sin));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{font-size:12px;color:var(--muted);background:rgba(255,255,255,.06);padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
+
+  /* Buttons & Tabs */
+  .btn{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--text);
+    padding:7px 14px; border-radius:10px; font-size:13.5px; font-weight:600;
+    cursor:pointer; transition:background .15s,border-color .15s; font-family:inherit;
+    display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+  }
+  .btn:hover{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.5)}
+  .btn.primary{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#04101d;border:none;font-weight:800}
+  .btn.gold{background:linear-gradient(135deg,#ffd166,#fb923c);color:#1f1200;border:none;font-weight:800}
+  .btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+  .btn.on{background:rgba(56,189,248,.22);border-color:var(--cos);color:#fff}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{
+    flex:1; min-width:170px; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:10px 14px; cursor:pointer; text-align:left; transition:all .15s;
+  }
+  .tab:hover{border-color:rgba(56,189,248,.45)}
+  .tab.on{border-color:var(--cos);background:rgba(56,189,248,.13);box-shadow:0 0 18px rgba(56,189,248,.15)}
+  .tab b{display:block;font-size:14.5px;color:#fff}
+  .tab small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+
+  .pane{display:none}.pane.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+  .card h2{font-size:16px;margin-bottom:10px;color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+
+  /* Canvas stage */
+  .canvas-box{
+    background:#070d1a; border:1px solid rgba(56,189,248,.22); border-radius:14px;
+    overflow:hidden; position:relative;
+  }
+  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+
+  /* Controls & Readouts */
+  .ctrl-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 8px}
+  input[type=range]{flex:1;min-width:180px;accent-color:var(--cos);cursor:pointer;height:6px}
+  .angle-pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .pill{
+    background:rgba(255,255,255,.05); border:1px solid var(--line); color:var(--text);
+    padding:4px 10px; border-radius:999px; font-family:var(--mono); font-size:12.5px; cursor:pointer;
+  }
+  .pill:hover,.pill.on{background:rgba(255,209,102,.18);border-color:var(--gold);color:var(--gold)}
+
+  .readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  @media (max-width:760px){ .readouts{grid-template-columns:repeat(2,1fr)} }
+  .ro{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .ro .lbl{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+  .ro .val{font-family:var(--mono);font-size:22px;font-weight:800;margin-top:2px}
+  .ro .tip{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .ro.sin{border-color:rgba(251,113,133,.45)} .ro.sin .val{color:var(--sin)}
+  .ro.cos{border-color:rgba(56,189,248,.45)}  .ro.cos .val{color:var(--cos)}
+  .ro.tan{border-color:rgba(74,222,128,.45)}  .ro.tan .val{color:var(--tan)}
+  .ro.ang{border-color:rgba(255,209,102,.45)} .ro.ang .val{color:var(--gold)}
+
+  .talk-box{
+    background:rgba(255,209,102,.08); border-left:4px solid var(--gold); border-radius:0 12px 12px 0;
+    padding:12px 14px; margin-top:12px; font-size:14px; color:#f8ecc9;
+  }
+  .talk-box b{color:var(--gold)}
+
+  /* Special angles table & Quiz */
+  .grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+  @media (max-width:820px){ .grid2{grid-template-columns:1fr} }
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:center;font-family:var(--mono)}
+  th{color:var(--muted);font-family:inherit;font-size:13px}
+  .c-sin{color:var(--sin);font-weight:700} .c-cos{color:var(--cos);font-weight:700} .c-tan{color:var(--tan);font-weight:700}
+
+  .quiz-q{font-size:22px;font-weight:800;text-align:center;padding:18px 12px;background:rgba(5,10,22,.6);border-radius:12px;margin:8px 0 12px;font-family:var(--mono)}
+  .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .qopt{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:#fff;
+    padding:12px; border-radius:10px; font-family:var(--mono); font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .qopt:hover{background:rgba(56,189,248,.16);border-color:var(--cos)}
+  .qopt.ok{background:rgba(74,222,128,.25);border-color:var(--tan);color:#86efac}
+  .qopt.bad{background:rgba(251,113,133,.25);border-color:var(--sin);color:#fda4af}
+  .quiz-fb{min-height:24px;margin-top:10px;font-size:13.5px;text-align:center}
+
+  /* Guide steps */
+  .guide-list{display:flex;flex-direction:column;gap:12px}
+  .gstep{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .gstep h3{font-size:15px;color:var(--gold);margin-bottom:6px}
+  .gstep p{font-size:14px;color:#dbe7ff;margin-bottom:6px}
+  .gstep .ask{font-size:13px;color:var(--cos);background:rgba(56,189,248,.1);padding:6px 10px;border-radius:8px;display:inline-block}
+  label.tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>🎡 三角函数可视化小课堂</h1>
+      <span class="tag">拖动即懂 · 摩天轮 + 滑梯 + 波浪 + GeoGebra 联动</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn gold" href="trig_lesson.ggb" download="trig_lesson.ggb">📐 下载 GeoGebra 课件 (.ggb)</a>
+      <a class="btn" href="math.html">🧮 竖式乘法</a>
+      <a class="btn" href="index.html">⌨️ 打字训练</a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-pane="p1"><b>1. 🎡 摩天轮与波浪</b><small>拖动圆上的点，亲眼看见 sin / cos / tan</small></div>
+    <div class="tab" data-pane="p2"><b>2. 📐 滑梯与放大实验</b><small>为什么三角函数只看角度、不看大小？</small></div>
+    <div class="tab" data-pane="p3"><b>3. 🎯 特殊角规律与闯关</b><small>30°/45°/60° 一分钟记住 + 亲子答题</small></div>
+    <div class="tab" data-pane="p4"><b>4. 👨‍👧 家长讲解剧本</b><small>回家 15 分钟教会孩子 + GeoGebra 用法</small></div>
+  </div>
+
+  <!-- ================= 第 1 课：单位圆与波浪 ================= -->
+  <div class="pane on" id="p1">
+    <div class="card">
+      <h2>
+        <span>🎡 拖动圆上的亮黄色座舱 P，看右边波浪怎么画出来！</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="tog"><input type="checkbox" id="chkSin" checked> <span style="color:var(--sin)">sin 高度</span></label>
+          <label class="tog"><input type="checkbox" id="chkCos" checked> <span style="color:var(--cos)">cos 影子</span></label>
+          <label class="tog"><input type="checkbox" id="chkTan"> <span style="color:var(--tan)">tan 陡度</span></label>
+          <button class="btn primary sm" id="btnPlay">▶ 自动旋转</button>
+        </div>
+      </h2>
+
+      <div class="canvas-box">
+        <canvas id="cvUnit" width="1100" height="440"></canvas>
+      </div>
+
+      <div class="ctrl-row">
+        <span style="font-size:13px;color:var(--muted);white-space:nowrap">角度 θ：</span>
+        <input type="range" id="rngAngle" min="0" max="360" step="1" value="30">
+        <span id="lblAngleDeg" style="font-family:var(--mono);font-size:16px;font-weight:800;color:var(--gold);min-width:52px">30°</span>
+      </div>
+
+      <div class="angle-pills" id="anglePills">
+        <button class="pill" data-a="0">0°</button>
+        <button class="pill on" data-a="30">30°</button>
+        <button class="pill" data-a="45">45°</button>
+        <button class="pill" data-a="60">60°</button>
+        <button class="pill" data-a="90">90°</button>
+        <button class="pill" data-a="120">120°</button>
+        <button class="pill" data-a="150">150°</button>
+        <button class="pill" data-a="180">180°</button>
+        <button class="pill" data-a="270">270°</button>
+        <button class="pill" data-a="360">360°</button>
+      </div>
+
+      <div class="readouts">
+        <div class="ro ang">
+          <div class="lbl"><span>当前角度 θ</span><span id="roRad">π/6</span></div>
+          <div class="val" id="roDeg">30°</div>
+          <div class="tip">一圈是 360°（2π 弧度）</div>
+        </div>
+        <div class="ro sin">
+          <div class="lbl"><span>sin θ（正弦）</span><span id="roSinExact">1/2</span></div>
+          <div class="val" id="roSin">0.500</div>
+          <div class="tip">🔴 摩天轮离水平线的<b>高度</b></div>
+        </div>
+        <div class="ro cos">
+          <div class="lbl"><span>cos θ（余弦）</span><span id="roCosExact">√3/2</span></div>
+          <div class="val" id="roCos">0.866</div>
+          <div class="tip">🔵 座舱在地面上的<b>影子位置</b></div>
+        </div>
+        <div class="ro tan">
+          <div class="lbl"><span>tan θ（正切）</span><span id="roTanExact">√3/3</span></div>
+          <div class="val" id="roTan">0.577</div>
+          <div class="tip">🟢 斜坡的<b>陡峭程度</b> (sin÷cos)</div>
+        </div>
+      </div>
+
+      <div class="talk-box" id="talkP1">
+        💬 <b>怎么跟孩子说：</b> 把这个圆当成一个半径为 1 米的<b>摩天轮</b>，你坐在黄色小点 P 上。
+        现在转到了 <b>30°</b>：红线就是你离地心的<b>高度（sin = 0.5，刚好一半高！）</b>，蓝线就是太阳从正头顶照下来时，你在地上的<b>影子长度（cos ≈ 0.866）</b>。
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 第 2 课：直角三角形与比例 ================= -->
+  <div class="pane" id="p2">
+    <div class="card">
+      <h2><span>📐 爬滑梯实验：拉长滑梯，比例竟然一点不变！</span></h2>
+      <div class="canvas-box">
+        <canvas id="cvTri" width="1100" height="390"></canvas>
+      </div>
+
+      <div class="ctrl-row">
+        <span style="font-size:13px;color:var(--gold);min-width:92px">坡度角 θ：</span>
+        <input type="range" id="rngTriA" min="15" max="75" step="1" value="30">
+        <span id="lblTriA" style="font-family:var(--mono);font-weight:800;color:var(--gold);min-width:48px">30°</span>
+      </div>
+      <div class="ctrl-row" style="margin-top:4px">
+        <span style="font-size:13px;color:var(--purple);min-width:92px">滑梯长度 c：</span>
+        <input type="range" id="rngTriC" min="2" max="10" step="0.5" value="4">
+        <span id="lblTriC" style="font-family:var(--mono);font-weight:800;color:var(--purple);min-width:48px">4.0 m</span>
+      </div>
+
+      <div class="readouts">
+        <div class="ro sin">
+          <div class="lbl"><span>对边 ÷ 斜边 = sin θ</span></div>
+          <div class="val" id="triSinEq">2.00 ÷ 4.00 = 0.500</div>
+          <div class="tip">不管滑梯拉多长，这个比值永远锁定！</div>
+        </div>
+        <div class="ro cos">
+          <div class="lbl"><span>邻边 ÷ 斜边 = cos θ</span></div>
+          <div class="val" id="triCosEq">3.46 ÷ 4.00 = 0.866</div>
+          <div class="tip">底座长度占滑梯总长的比例</div>
+        </div>
+        <div class="ro tan">
+          <div class="lbl"><span>对边 ÷ 邻边 = tan θ</span></div>
+          <div class="val" id="triTanEq">2.00 ÷ 3.46 = 0.577</div>
+          <div class="tip">每往前走 1 米，高度升高多少米</div>
+        </div>
+        <div class="ro ang">
+          <div class="lbl"><span>勾股检验 a² + b²</span></div>
+          <div class="val" id="triPyth">sin²+cos² = 1</div>
+          <div class="tip">两条直角边平方和永远等于斜边平方</div>
+        </div>
+      </div>
+
+      <div class="talk-box">
+        💬 <b>核心顿悟点（让孩子自己拖动「滑梯长度 c」）：</b>
+        先固定角度在 <b>30°</b>，让孩子把滑梯长度从 2 米拉到 10 米。
+        问孩子：「高度变了没有？（变了！）底座变了没有？（变了！）那<b>高度 ÷ 滑梯长</b>变了没有？」
+        孩子亲眼看到一直是 <b>0.500</b>，就彻底懂了：<b>三角函数是“角度决定的固定比例”，跟三角形画多大没关系！</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 第 3 课：特殊角与小测验 ================= -->
+  <div class="pane" id="p3">
+    <div class="grid2">
+      <div class="card">
+        <h2><span>🌟 特殊角记忆表（30° / 45° / 60°）</span></h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:8px">
+          超级口诀：<b>sin 的分子是 √1、√2、√3，分母全是 2；cos 刚好倒过来！</b>
+        </p>
+        <table>
+          <thead>
+            <tr><th>角度 θ</th><th>0°</th><th>30°</th><th>45°</th><th>60°</th><th>90°</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="c-sin">sin θ（高度）</td>
+              <td>0</td>
+              <td class="c-sin">√1/2 = 1/2</td>
+              <td class="c-sin">√2/2</td>
+              <td class="c-sin">√3/2</td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td class="c-cos">cos θ（影子）</td>
+              <td>1</td>
+              <td class="c-cos">√3/2</td>
+              <td class="c-cos">√2/2</td>
+              <td class="c-cos">√1/2 = 1/2</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td class="c-tan">tan θ（陡度）</td>
+              <td>0</td>
+              <td class="c-tan">√3/3</td>
+              <td class="c-tan">1</td>
+              <td class="c-tan">√3</td>
+              <td>无穷大</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="talk-box" style="margin-top:14px">
+          💬 <b>两个一秒理解的彩蛋：</b><br>
+          1. <b>45° 时是等腰直角三角形</b>：高度和影子一样长，所以 <b>sin 45° = cos 45°</b>，而且 <b>tan 45° = 1</b>！<br>
+          2. <b>30° 的直角三角形是等边三角形切一半</b>：斜边是 1，高度刚好是对折的一半，所以 <b>sin 30° = 1/2</b>！
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>🎮 亲子抢答小测验</span>
+          <span id="quizScore" style="font-size:13px;color:var(--gold)">连对 0 题</span>
+        </h2>
+        <div class="quiz-q" id="quizQ">sin 30° = ?</div>
+        <div class="quiz-opts" id="quizOpts"></div>
+        <div class="quiz-fb" id="quizFb"></div>
+        <div style="text-align:center;margin-top:10px">
+          <button class="btn primary sm" id="btnNextQ">➡ 下一题</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 第 4 课：家长教学剧本 & GeoGebra ================= -->
+  <div class="pane" id="p4">
+    <div class="card">
+      <h2>
+        <span>👨‍👧 15 分钟回家教学剧本（零门槛讲懂三角函数）</span>
+        <a class="btn gold sm" href="trig_lesson.ggb" download="trig_lesson.ggb">📐 下载 trig_lesson.ggb</a>
+      </h2>
+      <div class="guide-list">
+        <div class="gstep">
+          <h3>第 1 步（3 分钟）：先别背公式，用「滑梯」引出比例</h3>
+          <p>切到本页「第 2 课：滑梯实验」，固定角度 30°，让孩子自己拖动「滑梯长度 c」。让他发现：只要坡度角不变，无论滑梯造多长，<b>高度永远是滑梯长度的一半（0.5）</b>。告诉他：「数学家嫌每次说“30°角对应的高度除以斜边”太啰嗦，就给它起了个英文小名，叫 <b>sin 30°</b>！」</p>
+          <span class="ask">🗣️ 互动提问：「如果滑梯长 10 米、坡度 30°，那滑梯有多高？」（答：5 米！）</span>
+        </div>
+        <div class="gstep">
+          <h3>第 2 步（4 分钟）：用「摩天轮 + 太阳影子」认识 sin 和 cos</h3>
+          <p>切到「第 1 课」或打开 <b>GeoGebra 课件 trig_lesson.ggb</b>。把圆当成半径为 1 的摩天轮：<b>红线（sin）= 离地心的高度</b>，<b>蓝线（cos）= 头顶太阳照出的影子位置</b>。让孩子把点 P 拖到 0°、30°、45°、90°、180°、270°。</p>
+          <span class="ask">🗣️ 互动提问：「转到最高点 90° 时，高度是多少？影子还剩多少？转到地下 270° 为什么 sin 变成 -1 了？」</span>
+        </div>
+        <div class="gstep">
+          <h3>第 3 步（4 分钟）：点「▶ 自动旋转」，见证「圆变成波浪」</h3>
+          <p>按一下 <b>▶ 自动旋转</b>（在 GeoGebra 里点左边滑动条 <code>a</code> 旁的播放键 ▶）。让孩子盯着那条横向虚线：摩天轮一直匀速转圈，高度上上下下，把每一秒的高度顺着时间排开，画出来的竟然就是<b>海浪 / 声音的波浪（正弦波）</b>！这就是音乐、Wi-Fi、交流电都离不开三角函数的原因。</p>
+          <span class="ask">🗣️ 互动提问：「为什么波浪最高只到 1、最低只到 -1，永远不会冲出天花板？」</span>
+        </div>
+        <div class="gstep">
+          <h3>第 4 步（4 分钟）：用 GeoGebra 亲手玩 & 特殊角抢答</h3>
+          <p>打开你电脑上的 <b>GeoGebra 计算器套件（绘图）</b> → 点击左上角菜单 <b>「打开」→ 选择本目录下的 <code>trig_lesson.ggb</code></b>（或直接把 <code>trig_lesson.ggb</code> 拖进 GeoGebra 窗口）：</p>
+          <p style="color:var(--muted);font-size:13.5px">
+            • 拖动左侧滑动条 <code>a</code>（角度 0°～360°），或点播放键 ▶ 自动演示；<br>
+            • 红线段 = <code>sin(a)</code>，蓝线段 = <code>cos(a)</code>，绿线段 = <code>tan(a)</code>，右侧红曲线 = <code>sin</code> 波浪，虚线连接摩天轮上的点 <code>P</code> 和波浪上的点 <code>W</code>；<br>
+            • 最后回到本页「第 3 课」做 5 道特殊角抢答，孩子当场就能记住 30°/45°/60°！
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------- 标签页切换
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('.pane').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    $(t.dataset.pane).classList.add('on');
+    if (t.dataset.pane === 'p1') drawUnit();
+    if (t.dataset.pane === 'p2') drawTri();
+  };
+});
+
+// ---------------------------------------------------------- 精确值查表
+const EXACT = {
+  0:   { rad:'0',     sin:'0',     cos:'1',     tan:'0' },
+  30:  { rad:'π/6',   sin:'1/2',   cos:'√3/2',  tan:'√3/3' },
+  45:  { rad:'π/4',   sin:'√2/2',  cos:'√2/2',  tan:'1' },
+  60:  { rad:'π/3',   sin:'√3/2',  cos:'1/2',   tan:'√3' },
+  90:  { rad:'π/2',   sin:'1',     cos:'0',     tan:'∞ (垂直)' },
+  120: { rad:'2π/3',  sin:'√3/2',  cos:'-1/2',  tan:'-√3' },
+  135: { rad:'3π/4',  sin:'√2/2',  cos:'-√2/2', tan:'-1' },
+  150: { rad:'5π/6',  sin:'1/2',   cos:'-√3/2', tan:'-√3/3' },
+  180: { rad:'π',     sin:'0',     cos:'-1',    tan:'0' },
+  210: { rad:'7π/6',  sin:'-1/2',  cos:'-√3/2', tan:'√3/3' },
+  225: { rad:'5π/4',  sin:'-√2/2', cos:'-√2/2', tan:'1' },
+  240: { rad:'4π/3',  sin:'-√3/2', cos:'-1/2',  tan:'√3' },
+  270: { rad:'3π/2',  sin:'-1',    cos:'0',     tan:'∞ (垂直)' },
+  300: { rad:'5π/3',  sin:'-√3/2', cos:'1/2',   tan:'-√3' },
+  315: { rad:'7π/4',  sin:'-√2/2', cos:'√2/2',  tan:'-1' },
+  330: { rad:'11π/6', sin:'-1/2',  cos:'√3/2',  tan:'-√3/3' },
+  360: { rad:'2π',    sin:'0',     cos:'1',     tan:'0' }
+};
+
+// ---------------------------------------------------------- 第 1 课：单位圆 + 波浪
+const cvU = $('cvUnit'), ctxU = cvU.getContext('2d');
+let angleDeg = 30, playing = false, dragging = false;
+
+const UCX = 225, UCY = 220, UR = 150; // 单位圆圆心与半径
+const WX0 = 465, WW = 590;            // 波浪起点与宽度
+
+function drawUnit() {
+  const rad = angleDeg * Math.PI / 180;
+  const s = Math.sin(rad), c = Math.cos(rad);
+  const showSin = $('chkSin').checked, showCos = $('chkCos').checked, showTan = $('chkTan').checked;
+
+  ctxU.clearRect(0, 0, cvU.width, cvU.height);
+  ctxU.fillStyle = '#070d1a';
+  ctxU.fillRect(0, 0, cvU.width, cvU.height);
+
+  // 背景网格
+  ctxU.strokeStyle = 'rgba(148,185,255,.07)'; ctxU.lineWidth = 1;
+  for (let x = 25; x < cvU.width; x += 37.5) { ctxU.beginPath(); ctxU.moveTo(x, 0); ctxU.lineTo(x, cvU.height); ctxU.stroke(); }
+  for (let y = 20; y < cvU.height; y += 37.5) { ctxU.beginPath(); ctxU.moveTo(0, y); ctxU.lineTo(cvU.width, y); ctxU.stroke(); }
+
+  // 坐标轴（左：单位圆）
+  ctxU.strokeStyle = 'rgba(238,244,255,.28)'; ctxU.lineWidth = 1.5;
+  ctxU.beginPath(); ctxU.moveTo(UCX - UR - 35, UCY); ctxU.lineTo(UCX + UR + 45, UCY); ctxU.stroke();
+  ctxU.beginPath(); ctxU.moveTo(UCX, UCY - UR - 35); ctxU.lineTo(UCX, UCY + UR + 35); ctxU.stroke();
+
+  // 单位圆
+  ctxU.strokeStyle = 'rgba(238,244,255,.45)'; ctxU.lineWidth = 2;
+  ctxU.beginPath(); ctxU.arc(UCX, UCY, UR, 0, Math.PI * 2); ctxU.stroke();
+
+  // 标注 1, -1
+  ctxU.fillStyle = '#94a8cc'; ctxU.font = '12px Consolas,monospace'; ctxU.textAlign = 'center';
+  ctxU.fillText('1', UCX + UR + 12, UCY + 14);
+  ctxU.fillText('-1', UCX - UR - 14, UCY + 14);
+  ctxU.fillText('1', UCX + 12, UCY - UR - 8);
+  ctxU.fillText('-1', UCX + 14, UCY + UR + 16);
+
+  const px = UCX + c * UR, py = UCY - s * UR;
+
+  // 角度扇形
+  ctxU.fillStyle = 'rgba(255,209,102,.18)';
+  ctxU.beginPath(); ctxU.moveTo(UCX, UCY); ctxU.arc(UCX, UCY, 38, 0, -rad, true); ctxU.closePath(); ctxU.fill();
+  ctxU.strokeStyle = '#ffd166'; ctxU.lineWidth = 2;
+  ctxU.beginPath(); ctxU.arc(UCX, UCY, 38, 0, -rad, true); ctxU.stroke();
+
+  // cos 蓝线（水平影子）
+  if (showCos) {
+    ctxU.strokeStyle = '#38bdf8'; ctxU.lineWidth = 4;
+    ctxU.beginPath(); ctxU.moveTo(UCX, UCY); ctxU.lineTo(px, UCY); ctxU.stroke();
+  }
+  // sin 红线（竖直高度）
+  if (showSin) {
+    ctxU.strokeStyle = '#fb7185'; ctxU.lineWidth = 4;
+    ctxU.beginPath(); ctxU.moveTo(px, UCY); ctxU.lineTo(px, py); ctxU.stroke();
+  }
+  // tan 绿线（右侧切线）
+  if (showTan && Math.abs(c) > 0.04) {
+    const tVal = s / c;
+    const ty = UCY - Math.max(-2.6, Math.min(2.6, tVal)) * UR;
+    ctxU.strokeStyle = 'rgba(74,222,128,.35)'; ctxU.lineWidth = 1.5; ctxU.setLineDash([4, 4]);
+    ctxU.beginPath(); ctxU.moveTo(UCX, UCY); ctxU.lineTo(UCX + UR, ty); ctxU.stroke();
+    ctxU.setLineDash([]);
+    ctxU.strokeStyle = '#4ade80'; ctxU.lineWidth = 4;
+    ctxU.beginPath(); ctxU.moveTo(UCX + UR, UCY); ctxU.lineTo(UCX + UR, ty); ctxU.stroke();
+  }
+
+  // 半径 OP
+  ctxU.strokeStyle = '#eef4ff'; ctxU.lineWidth = 2.5;
+  ctxU.beginPath(); ctxU.moveTo(UCX, UCY); ctxU.lineTo(px, py); ctxU.stroke();
+
+  // 右侧波浪坐标系
+  ctxU.strokeStyle = 'rgba(238,244,255,.28)'; ctxU.lineWidth = 1.5;
+  ctxU.beginPath(); ctxU.moveTo(WX0, UCY); ctxU.lineTo(WX0 + WW + 16, UCY); ctxU.stroke();
+  ctxU.beginPath(); ctxU.moveTo(WX0, UCY - UR - 25); ctxU.lineTo(WX0, UCY + UR + 25); ctxU.stroke();
+
+  // 特殊角刻度 90/180/270/360
+  ctxU.fillStyle = '#94a8cc'; ctxU.font = '12px Consolas,monospace'; ctxU.textAlign = 'center';
+  [90, 180, 270, 360].forEach(d => {
+    const gx = WX0 + (d / 360) * WW;
+    ctxU.strokeStyle = 'rgba(148,185,255,.15)'; ctxU.beginPath(); ctxU.moveTo(gx, UCY - UR); ctxU.lineTo(gx, UCY + UR); ctxU.stroke();
+    ctxU.fillText(d + '°', gx, UCY + UR + 20);
+  });
+
+  // 完整淡色参考波 + 已走过的亮色波
+  const drawWave = (fn, color, active) => {
+    ctxU.strokeStyle = color; ctxU.lineWidth = active ? 3.2 : 1.5;
+    ctxU.globalAlpha = active ? 1 : 0.25;
+    ctxU.beginPath();
+    const maxDeg = active ? angleDeg : 360;
+    for (let d = 0; d <= maxDeg; d += 2) {
+      const x = WX0 + (d / 360) * WW;
+      const y = UCY - fn(d * Math.PI / 180) * UR;
+      if (d === 0) ctxU.moveTo(x, y); else ctxU.lineTo(x, y);
+    }
+    ctxU.stroke();
+    ctxU.globalAlpha = 1;
+  };
+  if (showSin) { drawWave(Math.sin, '#fb7185', false); drawWave(Math.sin, '#fb7185', true); }
+  if (showCos) { drawWave(Math.cos, '#38bdf8', false); drawWave(Math.cos, '#38bdf8', true); }
+
+  const wx = WX0 + (angleDeg / 360) * WW;
+  // 水平虚线连接摩天轮点 P 与 sin 波浪点 W
+  if (showSin) {
+    ctxU.strokeStyle = 'rgba(251,113,133,.55)'; ctxU.lineWidth = 1.5; ctxU.setLineDash([6, 5]);
+    ctxU.beginPath(); ctxU.moveTo(px, py); ctxU.lineTo(wx, py); ctxU.stroke();
+    ctxU.setLineDash([]);
+    ctxU.fillStyle = '#fb7185'; ctxU.beginPath(); ctxU.arc(wx, py, 7, 0, Math.PI * 2); ctxU.fill();
+  }
+  if (showCos) {
+    const wyC = UCY - c * UR;
+    ctxU.fillStyle = '#38bdf8'; ctxU.beginPath(); ctxU.arc(wx, wyC, 6, 0, Math.PI * 2); ctxU.fill();
+  }
+
+  // 亮点 P（摩天轮座舱）
+  ctxU.fillStyle = 'rgba(255,209,102,.28)'; ctxU.beginPath(); ctxU.arc(px, py, 16, 0, Math.PI * 2); ctxU.fill();
+  ctxU.fillStyle = '#ffd166'; ctxU.beginPath(); ctxU.arc(px, py, 8, 0, Math.PI * 2); ctxU.fill();
+  ctxU.fillStyle = '#fff'; ctxU.font = 'bold 13px sans-serif'; ctxU.fillText('P', px + 14, py - 10);
+
+  // 图标题
+  ctxU.fillStyle = '#94a8cc'; ctxU.font = 'bold 13px "PingFang SC",sans-serif'; ctxU.textAlign = 'left';
+  ctxU.fillText('左：摩天轮（单位圆，半径 = 1）', 24, 28);
+  ctxU.fillText('右：高度与影子随角度展开成的波浪', WX0, 28);
+
+  // 更新读数面板
+  $('rngAngle').value = Math.round(angleDeg);
+  $('lblAngleDeg').textContent = Math.round(angleDeg) + '°';
+  $('roDeg').textContent = Math.round(angleDeg) + '°';
+  const ex = EXACT[Math.round(angleDeg)];
+  $('roRad').textContent = ex ? ex.rad : (rad / Math.PI).toFixed(2) + 'π';
+  $('roSin').textContent = s.toFixed(3);
+  $('roCos').textContent = c.toFixed(3);
+  $('roTan').textContent = Math.abs(c) < 1e-6 ? '∞' : (s / c).toFixed(3);
+  $('roSinExact').textContent = ex ? ex.sin : '';
+  $('roCosExact').textContent = ex ? ex.cos : '';
+  $('roTanExact').textContent = ex ? ex.tan : '';
+
+  document.querySelectorAll('#anglePills .pill').forEach(p => p.classList.toggle('on', Number(p.dataset.a) === Math.round(angleDeg)));
+
+  // 动态讲解话术
+  const d = Math.round(angleDeg);
+  let msg = `现在摩天轮转到了 <b>${d}°</b>：红线高度 <b>sin = ${s.toFixed(2)}</b>，蓝线影子 <b>cos = ${c.toFixed(2)}</b>。`;
+  if (d === 0 || d === 360) msg = `在起点 <b>${d}°</b>：座舱刚好在最右边，高度 <b>sin = 0</b>，影子最长 <b>cos = 1</b>！`;
+  else if (d === 30) msg = `最经典的 <b>30°</b>！红线高度 <b>sin 30° = 0.5（正好是半径的一半！）</b>，这就是小学和初中必考的黄金结论。`;
+  else if (d === 45) msg = `<b>45° 刚好一半斜</b>！红线高度和蓝线影子一样长（<b>sin = cos ≈ 0.707</b>），所以陡度 <b>tan 45° = 1</b>！`;
+  else if (d === 90) msg = `转到最高点 <b>90°</b>！高度冲到顶峰 <b>sin = 1</b>，太阳从正上方照下来，影子缩成一点 <b>cos = 0</b>！`;
+  else if (d === 180) msg = `转到最左边 <b>180°</b>！高度回到 <b>0</b>，影子跑到左边最远处，所以 <b>cos 180° = -1</b>（负号代表在左边）！`;
+  else if (d === 270) msg = `转到最底部 <b>270°</b>！座舱在中心线正下方，所以高度是 <b>sin 270° = -1</b>（负号代表在下方）！`;
+  $('talkP1').innerHTML = '💬 <b>怎么跟孩子说：</b> ' + msg;
+}
+
+// 拖动圆上的点 P
+function setAngleFromPointer(e) {
+  const r = cvU.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * (cvU.width / r.width);
+  const my = (e.clientY - r.top) * (cvU.height / r.height);
+  let deg = Math.atan2(UCY - my, mx - UCX) * 180 / Math.PI;
+  if (deg < 0) deg += 360;
+  // 靠近特殊角时轻微吸附，方便教学
+  for (const sp of [0, 30, 45, 60, 90, 120, 135, 150, 180, 270, 360]) {
+    if (Math.abs(deg - sp) < 2.2) { deg = sp; break; }
+  }
+  angleDeg = deg;
+  drawUnit();
+}
+cvU.addEventListener('pointerdown', e => {
+  const r = cvU.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * (cvU.width / r.width);
+  if (mx < WX0 - 20) { dragging = true; playing = false; $('btnPlay').textContent = '▶ 自动旋转'; setAngleFromPointer(e); }
+});
+addEventListener('pointermove', e => { if (dragging) setAngleFromPointer(e); });
+addEventListener('pointerup', () => { dragging = false; });
+
+$('rngAngle').oninput = e => { angleDeg = Number(e.target.value); drawUnit(); };
+['chkSin', 'chkCos', 'chkTan'].forEach(id => $(id).onchange = drawUnit);
+document.querySelectorAll('#anglePills .pill').forEach(p => {
+  p.onclick = () => { playing = false; $('btnPlay').textContent = '▶ 自动旋转'; angleDeg = Number(p.dataset.a); drawUnit(); };
+});
+$('btnPlay').onclick = () => {
+  playing = !playing;
+  $('btnPlay').textContent = playing ? '⏸ 暂停旋转' : '▶ 自动旋转';
+  if (playing) requestAnimationFrame(animLoop);
+};
+let lastT = 0;
+function animLoop(ts) {
+  if (!playing) { lastT = 0; return; }
+  const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+  lastT = ts;
+  angleDeg = (angleDeg + dt * 48) % 360;
+  drawUnit();
+  requestAnimationFrame(animLoop);
+}
+
+// ---------------------------------------------------------- 第 2 课：可缩放直角三角形
+const cvT = $('cvTri'), ctxT = cvT.getContext('2d');
+function drawTri() {
+  const deg = Number($('rngTriA').value);
+  const cLen = Number($('rngTriC').value);
+  $('lblTriA').textContent = deg + '°';
+  $('lblTriC').textContent = cLen.toFixed(1) + ' m';
+
+  const rad = deg * Math.PI / 180;
+  const s = Math.sin(rad), c = Math.cos(rad), t = Math.tan(rad);
+  const aLen = cLen * s, bLen = cLen * c;
+
+  ctxT.clearRect(0, 0, cvT.width, cvT.height);
+  ctxT.fillStyle = '#070d1a';
+  ctxT.fillRect(0, 0, cvT.width, cvT.height);
+
+  // 按 1m = 32px 比例缩放（最大 10m -> 320px，确保画布内完整展示）
+  const scale = 33;
+  const x0 = 180, y0 = 335;
+  const x1 = x0 + bLen * scale, y1 = y0;
+  const x2 = x1, y2 = y0 - aLen * scale;
+
+  // 三角形填充
+  ctxT.fillStyle = 'rgba(56,189,248,.10)';
+  ctxT.beginPath(); ctxT.moveTo(x0, y0); ctxT.lineTo(x1, y1); ctxT.lineTo(x2, y2); ctxT.closePath(); ctxT.fill();
+
+  // 直角符号
+  ctxT.strokeStyle = 'rgba(238,244,255,.5)'; ctxT.lineWidth = 1.5;
+  ctxT.strokeRect(x1 - 14, y1 - 14, 14, 14);
+
+  // 角度扇形
+  ctxT.fillStyle = 'rgba(255,209,102,.25)';
+  ctxT.beginPath(); ctxT.moveTo(x0, y0); ctxT.arc(x0, y0, 40, 0, -rad, true); ctxT.closePath(); ctxT.fill();
+  ctxT.strokeStyle = '#ffd166'; ctxT.lineWidth = 2;
+  ctxT.beginPath(); ctxT.arc(x0, y0, 40, 0, -rad, true); ctxT.stroke();
+
+  // 三条边着色
+  ctxT.lineWidth = 4.5;
+  ctxT.strokeStyle = '#38bdf8'; ctxT.beginPath(); ctxT.moveTo(x0, y0); ctxT.lineTo(x1, y1); ctxT.stroke(); // 邻边
+  ctxT.strokeStyle = '#fb7185'; ctxT.beginPath(); ctxT.moveTo(x1, y1); ctxT.lineTo(x2, y2); ctxT.stroke(); // 对边
+  ctxT.strokeStyle = '#c084fc'; ctxT.beginPath(); ctxT.moveTo(x0, y0); ctxT.lineTo(x2, y2); ctxT.stroke(); // 斜边
+
+  // 边长文字
+  ctxT.font = 'bold 16px Consolas,"PingFang SC",monospace';
+  ctxT.fillStyle = '#38bdf8'; ctxT.textAlign = 'center';
+  ctxT.fillText(`邻边(底座) b = ${bLen.toFixed(2)} m`, (x0 + x1) / 2, y0 + 26);
+
+  ctxT.fillStyle = '#fb7185'; ctxT.textAlign = 'left';
+  ctxT.fillText(`对边(高度) a = ${aLen.toFixed(2)} m`, x1 + 14, (y1 + y2) / 2 + 5);
+
+  ctxT.fillStyle = '#c084fc'; ctxT.textAlign = 'right';
+  ctxT.fillText(`斜边(滑梯) c = ${cLen.toFixed(1)} m`, (x0 + x2) / 2 - 14, (y0 + y2) / 2 - 10);
+
+  ctxT.fillStyle = '#ffd166'; ctxT.textAlign = 'left';
+  ctxT.fillText(`θ = ${deg}°`, x0 + 48, y0 - 10);
+
+  // 右侧公式板
+  const bx = 670;
+  ctxT.fillStyle = 'rgba(255,255,255,.04)';
+  ctxT.fillRect(bx, 46, 390, 290);
+  ctxT.strokeStyle = 'rgba(148,185,255,.2)'; ctxT.lineWidth = 1;
+  ctxT.strokeRect(bx, 46, 390, 290);
+
+  ctxT.textAlign = 'left'; ctxT.font = 'bold 17px "PingFang SC",sans-serif';
+  ctxT.fillStyle = '#ffd166'; ctxT.fillText('🔍 实时比值（试试拖动滑梯长度！）', bx + 20, 84);
+  ctxT.font = 'bold 18px Consolas,monospace';
+  ctxT.fillStyle = '#fb7185'; ctxT.fillText(`sin ${deg}° = a/c = ${aLen.toFixed(2)} / ${cLen.toFixed(1)} = ${s.toFixed(3)}`, bx + 20, 134);
+  ctxT.fillStyle = '#38bdf8'; ctxT.fillText(`cos ${deg}° = b/c = ${bLen.toFixed(2)} / ${cLen.toFixed(1)} = ${c.toFixed(3)}`, bx + 20, 184);
+  ctxT.fillStyle = '#4ade80'; ctxT.fillText(`tan ${deg}° = a/b = ${aLen.toFixed(2)} / ${bLen.toFixed(2)} = ${t.toFixed(3)}`, bx + 20, 234);
+  ctxT.font = '14px "PingFang SC",sans-serif'; ctxT.fillStyle = '#94a8cc';
+  ctxT.fillText('结论：把滑梯放大或缩小，a、b、c 同时按比例变化，', bx + 20, 286);
+  ctxT.fillText('所以它们的比值永远只取决于角度 θ！', bx + 20, 310);
+
+  $('triSinEq').textContent = `${aLen.toFixed(2)} ÷ ${cLen.toFixed(1)} = ${s.toFixed(3)}`;
+  $('triCosEq').textContent = `${bLen.toFixed(2)} ÷ ${cLen.toFixed(1)} = ${c.toFixed(3)}`;
+  $('triTanEq').textContent = `${aLen.toFixed(2)} ÷ ${bLen.toFixed(2)} = ${t.toFixed(3)}`;
+  $('triPyth').textContent = `${(s*s).toFixed(2)} + ${(c*c).toFixed(2)} = 1.00`;
+}
+$('rngTriA').oninput = drawTri;
+$('rngTriC').oninput = drawTri;
+
+// ---------------------------------------------------------- 第 3 课：特殊角小测验
+const QUIZ_BANK = [
+  { q:'sin 30° = ?', ans:'1/2',  opts:['1/2','√2/2','√3/2','1'],   why:'30° 是等边三角形切一半，高度正好是斜边的一半 = 1/2！' },
+  { q:'cos 60° = ?', ans:'1/2',  opts:['1/2','√3/2','√2/2','0'],   why:'cos 60° 和 sin 30° 互补相等，都是 1/2！' },
+  { q:'sin 45° = ?', ans:'√2/2', opts:['1/2','√2/2','√3/2','1'],   why:'45° 是等腰直角三角形，sin 和 cos 都是 √2/2！' },
+  { q:'tan 45° = ?', ans:'1',    opts:['0','√3/3','1','√3'],       why:'45° 时高度等于影子，所以 高度÷影子 = 1！' },
+  { q:'sin 90° = ?', ans:'1',    opts:['0','1/2','1','-1'],        why:'摩天轮转到最高点 90°，高度就是满格 1！' },
+  { q:'cos 90° = ?', ans:'0',    opts:['0','1','1/2','-1'],        why:'座舱在正头顶 90°，影子缩成一点，长度是 0！' },
+  { q:'sin 60° = ?', ans:'√3/2', opts:['1/2','√2/2','√3/2','√3'],  why:'口诀：sin 30°/45°/60° 分别是 √1/2、√2/2、√3/2！' },
+  { q:'cos 30° = ?', ans:'√3/2', opts:['1/2','√2/2','√3/2','1'],   why:'cos 倒着数：30° 是 √3/2，45° 是 √2/2，60° 是 √1/2！' },
+  { q:'sin 270° = ?',ans:'-1',   opts:['1','0','-1','-1/2'],       why:'转到摩天轮最底部 270°，在水平线下面，高度是 -1！' },
+  { q:'tan 60° = ?', ans:'√3',   opts:['√3/3','1','√3','√3/2'],    why:'60° 斜坡很陡，tan 60° = (√3/2)÷(1/2) = √3 ≈ 1.73！' }
+];
+let qIdx = 0, qStreak = 0, qLocked = false;
+function loadQuiz() {
+  qLocked = false;
+  const item = QUIZ_BANK[qIdx % QUIZ_BANK.length];
+  $('quizQ').textContent = item.q;
+  $('quizFb').textContent = '';
+  const shuffled = [...item.opts].sort(() => Math.random() - 0.5);
+  $('quizOpts').innerHTML = shuffled.map(o => `<button class="qopt" data-v="${o}">${o}</button>`).join('');
+  $('quizOpts').querySelectorAll('.qopt').forEach(btn => {
+    btn.onclick = () => {
+      if (qLocked) return;
+      qLocked = true;
+      const ok = btn.dataset.v === item.ans;
+      btn.classList.add(ok ? 'ok' : 'bad');
+      if (!ok) {
+        qStreak = 0;
+        $('quizOpts').querySelector(`.qopt[data-v="${item.ans}"]`).classList.add('ok');
+        $('quizFb').innerHTML = `<span style="color:var(--sin)">再想想哦～</span> ${item.why}`;
+      } else {
+        qStreak++;
+        $('quizFb').innerHTML = `<span style="color:var(--tan)">🎉 答对啦！</span> ${item.why}`;
+      }
+      $('quizScore').textContent = `连对 ${qStreak} 题`;
+    };
+  });
+}
+$('btnNextQ').onclick = () => { qIdx = (qIdx + 1) % QUIZ_BANK.length; loadQuiz(); };
+
+drawUnit();
+drawTri();
+loadQuiz();
+</script>
+</body>
+</html>
