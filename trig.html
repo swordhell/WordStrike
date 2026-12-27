@@ -113,6 +113,13 @@
   .gstep p{font-size:14px;color:#dbe7ff;margin-bottom:6px}
   .gstep .ask{font-size:13px;color:var(--cos);background:rgba(56,189,248,.1);padding:6px 10px;border-radius:8px;display:inline-block}
   label.tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+  .know-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+  @media (max-width:760px){ .know-grid{grid-template-columns:1fr} }
+  .kcard{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .kcard h3{font-size:14.5px;color:var(--gold);margin-bottom:6px}
+  .kcard p,.kcard li{font-size:13.5px;color:#dbe7ff;line-height:1.7}
+  .kcard ul{padding-left:18px}
+  .kcard code{font-family:var(--mono);background:rgba(56,189,248,.12);color:#bae6fd;padding:1px 6px;border-radius:5px;font-size:13px}
 </style>
 </head>
 <body>
@@ -309,6 +316,38 @@
         <div class="quiz-fb" id="quizFb"></div>
         <div style="text-align:center;margin-top:10px">
           <button class="btn primary sm" id="btnNextQ">➡ 下一题</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>📚 三角函数核心知识卡片（随时翻看）</span></h2>
+      <div class="know-grid">
+        <div class="kcard">
+          <h3>① 三大定义口诀</h3>
+          <ul>
+            <li><b class="c-sin">正弦 sin θ</b> = <code>对边 ÷ 斜边</code>（摩天轮高度）</li>
+            <li><b class="c-cos">余弦 cos θ</b> = <code>邻边 ÷ 斜边</code>（地面影子）</li>
+            <li><b class="c-tan">正切 tan θ</b> = <code>对边 ÷ 邻边</code>（斜坡陡度）</li>
+          </ul>
+        </div>
+        <div class="kcard">
+          <h3>② 三个最常用关系式</h3>
+          <ul>
+            <li><code>sin²θ + cos²θ = 1</code>（勾股定理：半径永远是 1）</li>
+            <li><code>tan θ = sin θ ÷ cos θ</code>（陡度 = 高度 ÷ 影子）</li>
+            <li><code>sin(90° − θ) = cos θ</code>（如 sin 30° = cos 60° = 1/2）</li>
+          </ul>
+        </div>
+        <div class="kcard">
+          <h3>③ 象限正负口诀</h3>
+          <p><b>「一全正、二正弦、三正切、四余弦」</b></p>
+          <p style="color:var(--muted);font-size:13px">直觉记忆：<code>sin</code> 看上下（上半圆为正，下半圆为负）；<code>cos</code> 看左右（右半圆为正，左半圆为负）；<code>tan</code> 看同号为正、异号为负。</p>
+        </div>
+        <div class="kcard">
+          <h3>④ 角度与弧度 &amp; 生活应用</h3>
+          <p>常用换算：<code>180° = π</code> · <code>90° = π/2</code> · <code>60° = π/3</code> · <code>45° = π/4</code> · <code>30° = π/6</code></p>
+          <p style="color:var(--muted);font-size:13px">生活里测大树/楼房高度、摩天轮高度、音乐声波、Wi-Fi 电磁波都用三角函数！</p>
         </div>
       </div>
     </div>
