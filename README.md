@@ -7,6 +7,7 @@
 | 网页版（HTML + JS + Canvas） | `index.html` | 双击打开即可，任何浏览器 | 自己电脑上随手玩、手机也能看；**含字母指法、小鹤/自然码双拼训练、口诀助记与 TTS** |
 | **竖式乘法比赛（Web）** | `math.html` | 双击打开或在首页点「🧮 竖式乘法比赛」 | **随机 3位数×3位数 竖式出题、多人多次停止计时比赛、分步进位核对与错位标红查错** |
 | **三角函数课堂（Web + GeoGebra）** | `trig.html` / `trig_lesson.ggb` | 双击打开 `trig.html`，或用 GeoGebra 计算器套件打开 `trig_lesson.ggb` | **摩天轮单位圆 + 正弦波浪动画、滑梯缩放比例实验、特殊角测验与家长 15 分钟讲解剧本** |
+| **Android 安装包「学习数学」** | `android/dist/学习数学.apk` | 传到安卓手机/平板直接安装，或运行 `./android/build_apk.sh` 重新打包 | **44 KB 纯离线原生 WebView 应用，内置竖式乘法大挑战 + 三角函数课堂，零权限需求** |
 | **C 语言终端版（零依赖）** | `c/` | `make -C c && ./c/wordstrike` | **极低占用、稳定 60 FPS、纯终端练小鹤双拼（含口诀、终端虚拟键盘、macOS `say` 语音播报）** |
 | Python 版（pygame） | `python/` | `python main.py` 或打包成 `.exe` | 发给别人、不想开浏览器、想改代码学习 |
 

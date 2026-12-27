@@ -4,4 +4,7 @@ python/build/
 python/dist/
 python/*.spec
 c/wordstrike
+android/build/
+android/assets/
+android/debug.keystore
 .DS_Store
